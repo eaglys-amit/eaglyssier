@@ -97,6 +97,15 @@ class PlanSourceDoc(BaseModel):
     approved_version: int
 
 
+class PushLogEntry(BaseModel):
+    kind: str  # version | epic | story | sprint
+    local_id: int
+    name: str
+    result: str  # created | existing | skipped | failed
+    key: str | None = None
+    note: str | None = None
+
+
 class PlanOut(BaseModel):
     status: str  # none | running | ready | failed | accepted
     instructions: str | None
@@ -119,6 +128,14 @@ class PlanOut(BaseModel):
     schedule: PlanSchedule | None
     coverage: PlanCoverage | None
     created: dict | None
+    # Push to Jira: why it can't run (no Jira / project_key), whether the board
+    # is configured (sprints too), and the job's state and per-item log.
+    push_blocker: str | None
+    push_sprints: bool
+    push_status: str  # none | running | done | partial | failed
+    push_log: list[PushLogEntry]
+    push_error: str | None
+    pushed_at: datetime | None
 
 
 class PlanGenerateIn(BaseModel):

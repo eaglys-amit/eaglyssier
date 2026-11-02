@@ -170,6 +170,7 @@ POLICY: list[tuple[str, Cap]] = [
     ("* /projects/{project_id}/docs/*", Cap.SPEC),
     # --- project plan (accepting it creates sprints and tasks) & risk register ---
     ("POST /projects/{project_id}/plan/accept", Cap.PLAN),
+    ("POST /projects/{project_id}/plan/push", Cap.PLAN),
     ("* /projects/{project_id}/plan/*", Cap.ROADMAP),
     ("* /projects/{project_id}/risks", Cap.ROADMAP),
     ("* /risks/*", Cap.ROADMAP),

@@ -100,6 +100,15 @@ storage.
   sprints, milestones, epics and stories (with requirement links), planned
   deliverables and risks. The risk register lives under Milestones → *Risks*;
   the executive report lists its top open risks.
+- **Push to Jira** (Project plan, once accepted; Tech Lead / PM): creates a
+  version per milestone, then the epics and their stories (parent epic, fix
+  version, story points, label `project-plan`) in the integration's
+  `project_key`, then — when the integration has a `board_id` — the sprints,
+  with their stories moved in. Each item is logged; fields a site's create
+  screen lacks are left out with a note. Retry-safe: anything already in Jira
+  is skipped. The next Jira sync adopts the pushed issues (no duplicates), so
+  requirement links, milestones and deliverables stay attached. Needs an API
+  token allowed to create issues and versions, and to manage sprints on the board.
 - Email + password login with a role per project (see [Users & roles](#users--roles)).
 
 ## Quick start

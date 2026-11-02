@@ -9,7 +9,8 @@ export function usePlan(projectId: number) {
   return useQuery({
     queryKey: qk.plan(projectId),
     queryFn: () => api.get<ProjectPlan>(`/projects/${projectId}/plan`),
-    refetchInterval: (q) => (q.state.data?.status === "running" ? 3000 : false),
+    refetchInterval: (q) =>
+      q.state.data?.status === "running" || q.state.data?.push_status === "running" ? 3000 : false,
   });
 }
 
@@ -46,6 +47,14 @@ export function usePlanMutations(projectId: number) {
         toast.success("Plan accepted — sprints, milestones, epics and stories are on the board");
       },
       onError: fail("Could not accept the plan"),
+    }),
+    push: useMutation({
+      mutationFn: () => api.post<ProjectPlan>(`/projects/${projectId}/plan/push`),
+      onSuccess: (p) => {
+        set(p);
+        toast.success("Pushing to Jira…");
+      },
+      onError: fail("Could not start the push"),
     }),
     /** The planning window lives on the brief; changing it reschedules the plan. */
     saveWindow: useMutation({

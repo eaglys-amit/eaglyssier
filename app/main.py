@@ -199,6 +199,11 @@ def _reconcile_orphaned_spec_extractions() -> None:
             .values(status="failed", error="Interrupted by server restart.")
         )
         db.execute(
+            update(ProjectPlan).where(ProjectPlan.push_status == "running")
+            .values(push_status="failed",
+                    push_error="Interrupted by server restart — push again to finish.")
+        )
+        db.execute(
             update(Requirement).where(Requirement.ai_check_status == "running")
             .values(ai_check_status="failed", ai_check_error="Interrupted by server restart.")
         )

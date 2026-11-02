@@ -390,6 +390,9 @@ class Milestone(Base, TimestampMixin):
     released_date: Mapped[date | None] = mapped_column(Date)
     # Roadmap row order, sparse like Task.rank (see tasks_svc.RANK_STEP).
     rank: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    # The Jira version (release) created for it by a plan push; tasks pushed
+    # with it carry it as their fixVersion.
+    external_version_id: Mapped[str | None] = mapped_column(String(64))
 
     project: Mapped["Project"] = relationship()
     tasks: Mapped[list["Task"]] = relationship(back_populates="milestone")
@@ -1402,6 +1405,15 @@ class ProjectPlan(Base, TimestampMixin):
     accepted_by: Mapped[str | None] = mapped_column(String(320))
     # {"sprint_ids": [...], "milestone_ids", "task_ids", "deliverable_ids", "risk_ids"}
     created: Mapped[dict | None] = mapped_column(JSON)
+    # Push to Jira (app.services.jira_push): none | running | done | partial | failed,
+    # and one log entry per item: {"kind", "local_id", "name", "result":
+    # created|existing|skipped|failed, "key", "note"}.
+    push_status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="none", server_default="none"
+    )
+    push_log: Mapped[list | None] = mapped_column(JSON)
+    push_error: Mapped[str | None] = mapped_column(Text)
+    pushed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     project: Mapped["Project"] = relationship()
 

@@ -18,6 +18,7 @@ from app.schemas.project_plan import (
     RiskOut,
     RiskPatch,
 )
+from app.services import jira_push
 from app.services import project_plan as svc
 from app.services.project_doc_templates import BY_KIND
 
@@ -30,6 +31,7 @@ def _out(db: Session, project_id: int) -> PlanOut:
     deck, split, default = svc.deck_for(db, project_id)
     current = svc.source_versions(docs)
     scheduled = svc.schedule_for(db, plan)
+    push_blocker, push_sprints = jira_push.readiness(db, project_id)
     settings = scheduled[0] if scheduled else svc.plan_settings(db, plan.project)
     return PlanOut(
         status=plan.status, instructions=plan.instructions, error=plan.error, model=plan.model,
@@ -45,6 +47,9 @@ def _out(db: Session, project_id: int) -> PlanOut:
         schedule=scheduled[1] if scheduled else None,
         coverage=svc.coverage(plan.draft, svc.plan_requirements(db, docs)) if plan.draft else None,
         created=plan.created,
+        push_blocker=push_blocker, push_sprints=push_sprints,
+        push_status=plan.push_status, push_log=plan.push_log or [], push_error=plan.push_error,
+        pushed_at=plan.pushed_at,
     )
 
 
@@ -85,6 +90,17 @@ def accept(project_id: int, db: Session = Depends(get_db), access: Access = Depe
     """Create the sprints, milestones, epics and stories, deliverables and risks."""
     get_or_404(db, Project, project_id)
     svc.accept_plan(db, svc.get_plan(db, project_id), access.user.email)
+    return _out(db, project_id)
+
+
+@router.post("/projects/{project_id}/plan/push", response_model=PlanOut, status_code=202)
+def push(project_id: int, background: BackgroundTasks, db: Session = Depends(get_db)):
+    """Create the accepted plan's versions, epics, stories and sprints in Jira (retry-safe)."""
+    get_or_404(db, Project, project_id)
+    plan = svc.get_plan(db, project_id)
+    if not jira_push.claim(db, plan):
+        raise HTTPException(409, "The plan is already being pushed to Jira.")
+    background.add_task(run_in_session, jira_push.push_plan, plan.id)
     return _out(db, project_id)
 
 

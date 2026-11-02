@@ -1898,6 +1898,23 @@ export interface ProjectPlan {
     deliverable_ids: number[];
     risk_ids: number[];
   } | null;
+  /** Why it can't be pushed to Jira (no integration / project_key). */
+  push_blocker: string | null;
+  /** The Jira integration has a board_id, so sprints are created too. */
+  push_sprints: boolean;
+  push_status: "none" | "running" | "done" | "partial" | "failed";
+  push_log: PushLogEntry[];
+  push_error: string | null;
+  pushed_at: string | null;
+}
+
+export interface PushLogEntry {
+  kind: "version" | "epic" | "story" | "sprint";
+  local_id: number;
+  name: string;
+  result: "created" | "existing" | "skipped" | "failed";
+  key: string | null;
+  note: string | null;
 }
 
 export type RiskStatus = "open" | "mitigating" | "closed" | "accepted";

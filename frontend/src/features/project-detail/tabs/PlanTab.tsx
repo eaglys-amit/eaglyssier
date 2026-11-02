@@ -33,6 +33,7 @@ import {
   WorkSection,
   type PlanEdit,
 } from "./plan/PlanSections";
+import { JiraPushPanel } from "./plan/JiraPushPanel";
 import { usePlan, usePlanMutations } from "./plan/usePlan";
 
 const SECTIONS = [
@@ -179,6 +180,7 @@ export function PlanTab({ projectId }: { projectId: number }) {
             <Link className="text-primary hover:underline" to={`/projects/${projectId}/scrums`}>Board →</Link>
           </div>
         ) : null}
+        {accepted ? <JiraPushPanel projectId={projectId} plan={plan} canPush={canAccept} /> : null}
 
         {!plan.draft || !edit ? (
           !running ? (
