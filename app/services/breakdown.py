@@ -155,7 +155,7 @@ def generate_breakdown(db: Session, breakdown_id: int) -> None:
 
         sprint = db.get(Sprint, row.sprint_id) if row.sprint_id else None
         parent = db.get(Task, row.parent_task_id) if row.parent_task_id else None
-        requirements = specs_svc.requirements_for_files(db, row.reference_file_ids)
+        requirements = specs_svc.requirements_for_sources(db, file_ids=row.reference_file_ids)
         prompt = _PROMPT.format(
             requirements="\n".join(
                 f"- {r.key} · {r.title} · {r.statement[:300]}" for r in requirements
@@ -416,7 +416,7 @@ def accept_breakdown(
     # Trace the new work to the spec it came from. Keys the model invented,
     # or that two specs share, are skipped rather than guessed.
     specs_svc.link_ai_requirements(
-        db, specs_svc.requirements_for_files(db, breakdown.reference_file_ids), tagged
+        db, specs_svc.requirements_for_sources(db, file_ids=breakdown.reference_file_ids), tagged
     )
     breakdown.created_task_ids = [t.id for t in created]
     breakdown.accepted_at = _now()

@@ -1,5 +1,6 @@
 import { CheckCircle2, Download, Loader2, Send, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 import { ErrorAlert } from "@/components/shared/ErrorAlert";
 import { Markdown } from "@/components/shared/Markdown";
@@ -104,6 +105,24 @@ export function ProjectDocPane({ projectId, docId, onDirtyChange }: {
               : "Not approved yet"}
             {doc.gen_model && doc.generated_at ? ` · last AI draft ${formatDateTime(doc.generated_at)} via ${doc.gen_model}` : ""}
           </p>
+          {doc.spec_id ? (
+            <Link
+              to={`/projects/${projectId}/specs?spec=${doc.spec_id}`}
+              className={`mt-0.5 inline-flex items-center gap-1 text-[11px] hover:underline ${
+                doc.spec_extract_status === "failed" ? "text-destructive" : "text-primary"
+              }`}
+            >
+              {doc.spec_extract_status === "running" ? (
+                <>
+                  <Loader2 className="size-3 animate-spin" /> Reading the approved version into Specs…
+                </>
+              ) : doc.spec_extract_status === "failed" ? (
+                "Reading requirements failed — open the spec to retry"
+              ) : (
+                "Requirements tracked in Specs →"
+              )}
+            </Link>
+          ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {canEdit ? (

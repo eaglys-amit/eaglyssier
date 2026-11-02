@@ -138,6 +138,9 @@ class SpecSummary(BaseModel):
     path: str | None = None
     ref: str | None = None
     missing_in_repo: bool = False
+    # source="authored": the project document it is extracted from.
+    project_doc_id: int | None = None
+    project_doc_kind: str | None = None
 
 
 class SpecDetail(SpecSummary):

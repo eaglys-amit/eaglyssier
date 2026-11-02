@@ -6,6 +6,10 @@ same extraction and then compares the result with the current requirements
 (app.services.spec_diff), marking each added, changed, unchanged or removed and
 flagging task links whose requirement changed underneath them.
 
+An authored spec is the same thing fed from an approved project document
+(BRD/PRD/SRS) instead of a file: each approval is extracted as the next
+version, and the spec is read-only here — change the document and re-approve.
+
 Requirement status is derived from the linked tasks on every read — never
 stored — so it can't disagree with the board.
 """
@@ -17,11 +21,12 @@ import re
 from datetime import datetime, timezone
 
 from fastapi import HTTPException
-from sqlalchemy import select, update
+from sqlalchemy import or_, select, update
 from sqlalchemy.orm import Session, selectinload
 
 from app.config import settings
 from app.models import (
+    ProjectDoc,
     ReferenceFile,
     Requirement,
     RequirementTask,
@@ -113,9 +118,13 @@ def get_requirement_or_404(db: Session, requirement_id: int) -> Requirement:
 
 
 def _require_editable(spec: Spec) -> None:
-    if spec.source != "document":
+    if spec.source == "repo":
         raise HTTPException(
             409, "This spec is synced from its repository; change it there and re-sync."
+        )
+    if spec.source == "authored":
+        raise HTTPException(
+            409, "This spec comes from a project document; edit the document and approve it again."
         )
 
 
@@ -169,6 +178,7 @@ def _load(db: Session, spec_ids: list[int]) -> list[Spec]:
         .options(
             selectinload(Spec.reference_file),
             selectinload(Spec.repo),
+            selectinload(Spec.project_doc),
             selectinload(Spec.requirements)
             .selectinload(Requirement.task_links)
             .selectinload(RequirementTask.task),
@@ -187,7 +197,10 @@ def _summary(spec: Spec, rows) -> dict:
         extract_error=spec.extract_error,
         extract_model=spec.extract_model,
         reference_file_id=spec.reference_file_id,
-        filename=spec.reference_file.filename if spec.reference_file else spec.path,
+        filename=(
+            spec.reference_file.filename if spec.reference_file
+            else spec.project_doc.title if spec.project_doc else spec.path
+        ),
         has_pending_version=spec.pending_file_id is not None and spec.version > 0,
         coverage=coverage_of(rows),
         updated_at=spec.updated_at,
@@ -196,6 +209,8 @@ def _summary(spec: Spec, rows) -> dict:
         path=spec.path,
         ref=spec.ref,
         missing_in_repo=spec.missing_in_repo,
+        project_doc_id=spec.project_doc_id,
+        project_doc_kind=spec.project_doc.kind if spec.project_doc else None,
     )
 
 
@@ -501,10 +516,15 @@ def apply_version(
     return counts
 
 
-def extract_with_llm(project, document: str) -> tuple[list[spec_diff.Parsed], str | None]:
+def extract_with_llm(
+    project, document: str, timeout: int | None = None
+) -> tuple[list[spec_diff.Parsed], str | None]:
     """Requirements from free-form spec text via the project's provider: (parsed, model)."""
     provider = project.analysis_provider or settings.default_analysis_provider
-    analyzer = analyzers.get_analyzer(provider, config={"model": project.analysis_model})
+    config = {"model": project.analysis_model}
+    if timeout:
+        config["timeout"] = timeout
+    analyzer = analyzers.get_analyzer(provider, config=config)
     result = analyzer.analyze(_PROMPT.format(document=document))
     return parse_requirements(result.data), result.model
 
@@ -515,6 +535,9 @@ def extract_document_spec(db: Session, spec_id: int) -> None:
     if spec is None:
         return
     try:
+        if spec.source == "authored":
+            _extract_authored(db, spec)
+            return
         file_id = spec.pending_file_id or spec.reference_file_id
         file = db.get(ReferenceFile, file_id) if file_id else None
         text = (file.extracted_text or "") if file else ""
@@ -549,6 +572,64 @@ def extract_document_spec(db: Session, spec_id: int) -> None:
             spec.extract_status = "failed"
             spec.extract_error = str(exc)[:2000] or exc.__class__.__name__
             db.commit()
+
+
+# --------------------------------------------------------- authored specs
+
+
+def track_approved_doc(db: Session, doc: ProjectDoc) -> Spec | None:
+    """After a BRD/PRD/SRS approval: its spec (created on first approval), claimed
+    for extraction. None if the document isn't spec-bearing, or an extraction is
+    already running — that run re-reads the document when it finishes, so the
+    new approval isn't lost.
+    """
+    from app.services.project_doc_templates import SPEC_KINDS
+
+    if doc.kind not in SPEC_KINDS or doc.approved_revision_id is None:
+        return None
+    spec = db.execute(select(Spec).where(Spec.project_doc_id == doc.id)).scalar_one_or_none()
+    if spec is None:
+        spec = Spec(project_id=doc.project_id, title=doc.title, source="authored",
+                    project_doc_id=doc.id, status="approved")
+        db.add(spec)
+        db.commit()
+        db.refresh(spec)
+    return spec if claim_extraction(db, spec) else None
+
+
+def _extract_authored(db: Session, spec: Spec) -> None:
+    """Apply the document's approved text as the next version.
+
+    Loops while the document is re-approved mid-extraction (a few times at
+    most), so the spec always ends on the latest approval.
+    """
+    doc = spec.project_doc
+    for _ in range(3):
+        rev = doc.approved_revision if doc else None
+        if rev is None:
+            raise analyzers.AnalyzerError("The document has no approved version to read.")
+        text = rev.markdown
+        if not (spec.version and text_hash(text) == spec.content_hash):
+            budget = settings.breakdown_max_prompt_chars
+            document = text if len(text) <= budget else text[:budget] + "\n…(truncated)"
+            # A full SRS carries dozens of requirements: allow a document-sized timeout.
+            parsed, model = extract_with_llm(spec.project, document,
+                                             timeout=settings.repo_doc_timeout_seconds)
+            apply_version(db, spec, parsed, text=text, file_id=None)
+            spec.extract_model = model
+        spec.title = doc.title
+        spec.status = "approved"
+        spec.extract_status = "ready"
+        spec.extract_error = None
+        spec.synced_at = _now()
+        db.commit()
+        # Sessions don't expire on commit: reload the requirements just written
+        # (for a second pass) and the document's latest approval.
+        db.refresh(spec)
+        db.refresh(doc)
+        if doc.approved_revision_id == rev.id:
+            break
+    scan_quietly(db, spec.project_id)
 
 
 # ------------------------------------------------------------- manual edits
@@ -645,14 +726,22 @@ def mark_reviewed(db: Session, req: Requirement, task_id: int) -> None:
 # ------------------------------------------------- automatic linking (S3)
 
 
-def requirements_for_files(db: Session, file_ids: list[int]) -> list[Requirement]:
-    """Live requirements of the document specs whose current file is one of these."""
-    if not file_ids:
+def requirements_for_sources(
+    db: Session, file_ids: list[int] = (), doc_ids: list[int] = ()
+) -> list[Requirement]:
+    """Live requirements of the specs read from these uploaded files (their
+    current version) or these project documents."""
+    conds = []
+    if file_ids:
+        conds.append(Spec.reference_file_id.in_(file_ids))
+    if doc_ids:
+        conds.append(Spec.project_doc_id.in_(doc_ids))
+    if not conds:
         return []
     return list(db.execute(
         select(Requirement)
         .join(Spec, Spec.id == Requirement.spec_id)
-        .where(Spec.reference_file_id.in_(file_ids), Requirement.change_state != "removed")
+        .where(or_(*conds), Requirement.change_state != "removed")
         .order_by(Spec.title, Requirement.rank, Requirement.id)
         .options(selectinload(Requirement.spec))
     ).scalars().all())

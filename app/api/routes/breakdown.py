@@ -31,7 +31,7 @@ def _out(db: Session, row: TaskBreakdown) -> TaskBreakdownOut:
             "parent_task_key": tasks_svc.task_label(parent) if parent else None,
             "spec_requirements": [
                 BreakdownRequirement(key=r.key, title=r.title, spec_title=r.spec.title)
-                for r in specs_svc.requirements_for_files(db, row.reference_file_ids)
+                for r in specs_svc.requirements_for_sources(db, file_ids=row.reference_file_ids)
             ],
         }
     )

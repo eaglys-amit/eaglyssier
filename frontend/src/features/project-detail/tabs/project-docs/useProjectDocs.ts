@@ -5,7 +5,9 @@ import { api, ApiError } from "@/lib/api";
 import { qk } from "@/lib/query-keys";
 import type { ProjectBrief, ProjectDoc, ProjectDocDetail } from "@/types/api";
 
-const drafting = (d?: { gen_status: string }) => d?.gen_status === "queued" || d?.gen_status === "running";
+// Poll while the AI drafts it, or while its approved text is read into its spec.
+const drafting = (d?: ProjectDoc) =>
+  d?.gen_status === "queued" || d?.gen_status === "running" || d?.spec_extract_status === "running";
 
 export function useBrief(projectId: number) {
   return useQuery({
@@ -92,7 +94,13 @@ export function useProjectDocMutations(projectId: number) {
         api.post<ProjectDocDetail>(`/project-docs/${id}/approve`, { note: note || null }),
       onSuccess: (d) => {
         refresh(d);
-        toast.success(`Approved as version ${d.approved_version}`);
+        // BRD/PRD/SRS approvals (re)write their spec.
+        qc.invalidateQueries({ queryKey: qk.specs(projectId) });
+        toast.success(
+          d.spec_id
+            ? `Approved as version ${d.approved_version} — reading its requirements into Specs`
+            : `Approved as version ${d.approved_version}`,
+        );
       },
       onError: fail("Could not approve"),
     }),

@@ -1657,7 +1657,7 @@ export interface UntracedTask {
 export interface SpecSummary {
   id: number;
   title: string;
-  source: "document" | "repo";
+  source: "document" | "repo" | "authored";
   status: "draft" | "approved";
   version: number;
   extract_status: "none" | "running" | "ready" | "failed";
@@ -1675,6 +1675,9 @@ export interface SpecSummary {
   ref: string | null;
   /** The folder disappeared from the repo on the last sync; kept, not deleted. */
   missing_in_repo: boolean;
+  /** source="authored": the project document it is extracted from. */
+  project_doc_id: number | null;
+  project_doc_kind: ProjectDocKind | null;
 }
 
 /** One tasks.md line and the tracker task it matched (match only — never created). */
@@ -1790,6 +1793,9 @@ export interface ProjectDoc {
   generated_at: string | null;
   edited_at: string | null;
   updated_at: string;
+  /** BRD/PRD/SRS: the spec its approved text is tracked as (after first approval). */
+  spec_id: number | null;
+  spec_extract_status: "none" | "running" | "ready" | "failed" | null;
 }
 
 export interface ProjectDocDetail extends ProjectDoc {

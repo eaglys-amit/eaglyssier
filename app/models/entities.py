@@ -1145,8 +1145,10 @@ class SprintSnapshot(Base, TimestampMixin):
 class Spec(Base, TimestampMixin):
     """A specification whose requirements are tracked against the work.
 
-    Comes from an uploaded reference document (`source="document"`) or from a
-    spec folder in a repository (`source="repo"`, synced, read-only here).
+    Comes from an uploaded reference document (`source="document"`), from a
+    spec folder in a repository (`source="repo"`, synced, read-only here), or
+    from an approved project document (`source="authored"`: BRD/PRD/SRS,
+    re-extracted each time the document is approved, read-only here).
     `version` counts applied revisions; see app.services.specs for how a new
     version is compared with the last.
     """
@@ -1162,6 +1164,10 @@ class Spec(Base, TimestampMixin):
     # (and its requirements) if someone tidies the file away.
     reference_file_id: Mapped[int | None] = mapped_column(
         ForeignKey("reference_files.id", ondelete="SET NULL")
+    )
+    # source="authored": the lifecycle document it is extracted from.
+    project_doc_id: Mapped[int | None] = mapped_column(
+        ForeignKey("project_docs.id", ondelete="SET NULL"), unique=True
     )
     # source="repo": where it lives (filled in by repo sync).
     repo_id: Mapped[int | None] = mapped_column(ForeignKey("git_repos.id", ondelete="CASCADE"))
@@ -1202,6 +1208,7 @@ class Spec(Base, TimestampMixin):
     reference_file: Mapped["ReferenceFile | None"] = relationship(
         foreign_keys=[reference_file_id]
     )
+    project_doc: Mapped["ProjectDoc | None"] = relationship()
     requirements: Mapped[list["Requirement"]] = relationship(
         back_populates="spec", cascade="all, delete-orphan", order_by="Requirement.rank"
     )

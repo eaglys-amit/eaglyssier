@@ -85,7 +85,10 @@ storage.
   order. Documents go draft → in review → approved (VP of Product or Project
   Manager approve); approval snapshots a revision, and editing afterwards keeps
   the approved version in force until it is approved again. Requirement keys
-  are distinct per document (BR-, US-/PR-, FR-/NFR-, UAT-).
+  are distinct per document (BR-, US-/PR-, FR-/NFR-, UAT-). Approving a BRD,
+  PRD or SRS also makes its approved text a tracked spec (*Project document*
+  in Specs, read-only there): each re-approval becomes the spec's next version,
+  with changed requirements and their task links flagged for review.
 - Email + password login with a role per project (see [Users & roles](#users--roles)).
 
 ## Quick start

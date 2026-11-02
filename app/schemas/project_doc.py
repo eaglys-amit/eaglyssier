@@ -52,6 +52,9 @@ class ProjectDocOut(BaseModel):
     generated_at: datetime | None
     edited_at: datetime | None
     updated_at: datetime
+    # BRD/PRD/SRS: the spec its approved text is tracked as (after first approval).
+    spec_id: int | None = None
+    spec_extract_status: str | None = None
 
 
 class ProjectDocDetail(ProjectDocOut):
