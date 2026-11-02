@@ -76,6 +76,16 @@ storage.
     project turns amber when task links wait more than 3 days for review after a
     spec change. The Executive report gains a "Specification coverage" section
     with per-spec progress and must-have requirements that have no work yet.
+- **Project documents** (Documents tab → *Project docs*): a new project starts
+  from a brief (with its planned start/end, sprint length and velocity) and six
+  lifecycle documents — BRD, PRD, SRS, SDD, RFP, UAT plan — each from a template
+  (`app/services/project_doc_templates.py`). "Draft with AI" writes a document
+  from the brief and the documents it builds on (BRD → PRD → SRS → SDD; RFP from
+  BRD+PRD; UAT from PRD+SRS); "Draft all" does every unwritten one in that
+  order. Documents go draft → in review → approved (VP of Product or Project
+  Manager approve); approval snapshots a revision, and editing afterwards keeps
+  the approved version in force until it is approved again. Requirement keys
+  are distinct per document (BR-, US-/PR-, FR-/NFR-, UAT-).
 - Email + password login with a role per project (see [Users & roles](#users--roles)).
 
 ## Quick start

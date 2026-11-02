@@ -88,6 +88,15 @@ class Project(Base, TimestampMixin):
     exec_report_weekly: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
+    # Inception: the brief the lifecycle documents are drafted from, and the
+    # planning window a generated plan is scheduled into (app.services.project_docs).
+    brief: Mapped[str | None] = mapped_column(Text)
+    planned_start: Mapped[date | None] = mapped_column(Date)
+    planned_end: Mapped[date | None] = mapped_column(Date)
+    sprint_length_days: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=14, server_default="14"
+    )
+    planned_velocity: Mapped[float | None] = mapped_column(Float)  # points per sprint
 
     integrations: Mapped[list["Integration"]] = relationship(
         back_populates="project", cascade="all, delete-orphan"
@@ -1290,3 +1299,58 @@ class RequirementTask(Base, TimestampMixin):
 
     requirement: Mapped["Requirement"] = relationship(back_populates="task_links")
     task: Mapped["Task"] = relationship()
+
+
+class ProjectDoc(Base, TimestampMixin):
+    """An authored lifecycle document (BRD, PRD, SRS, SDD, RFP, UAT plan).
+
+    `markdown` is the working copy people edit. Specs and the generated plan
+    only ever read the approved revision (`approved_revision_id`), so editing
+    an approved document doesn't change what downstream work is built from
+    until it is approved again.
+    """
+
+    __tablename__ = "project_docs"
+    __table_args__ = (UniqueConstraint("project_id", "kind", name="uq_project_doc_kind"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)  # brd|prd|srs|sdd|rfp|uat
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    rank: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    markdown: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    # Bumped on every save; a save carrying an older rev is refused (409).
+    rev: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="draft", server_default="draft"
+    )  # draft | in_review | approved
+    approved_revision_id: Mapped[int | None] = mapped_column(
+        ForeignKey("project_doc_revisions.id", ondelete="SET NULL", use_alter=True)
+    )
+    gen_status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="none", server_default="none"
+    )  # none | queued | running | ready | failed
+    gen_error: Mapped[str | None] = mapped_column(Text)
+    gen_model: Mapped[str | None] = mapped_column(String(128))
+    generated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    project: Mapped["Project"] = relationship()
+    approved_revision: Mapped["ProjectDocRevision | None"] = relationship(
+        foreign_keys=[approved_revision_id]
+    )
+
+
+class ProjectDocRevision(Base, TimestampMixin):
+    """An immutable snapshot: written on approval and after each AI draft."""
+
+    __tablename__ = "project_doc_revisions"
+    __table_args__ = (UniqueConstraint("doc_id", "version", name="uq_project_doc_revision"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    doc_id: Mapped[int] = mapped_column(ForeignKey("project_docs.id", ondelete="CASCADE"))
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    markdown: Mapped[str] = mapped_column(Text, nullable=False)
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)  # approval | ai_draft
+    note: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[str | None] = mapped_column(String(320))

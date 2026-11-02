@@ -38,7 +38,7 @@ export const PROJECT_TABS = [
     key: "documents",
     label: "Documents",
     icon: FileText,
-    blurb: "Specs, notes and exports the work came from, with the text extracted from each.",
+    blurb: "The project's lifecycle documents (brief, BRD, PRD, SRS, SDD, RFP, UAT) and uploaded reference files.",
   },
   // Documents promoted to tracked specs: each requirement traced to its work.
   {

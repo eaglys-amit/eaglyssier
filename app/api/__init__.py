@@ -19,6 +19,7 @@ from app.api.routes import (
     milestones,
     poker,
     portfolio,
+    project_docs,
     project_members,
     projects,
     provider,
@@ -71,5 +72,7 @@ for _r in (
     portfolio.router,
     # Specs and their requirements, traced to the tasks that implement them.
     specs.router,
+    # Brief and lifecycle documents a new project is planned from.
+    project_docs.router,
 ):
     api_router.include_router(_r)

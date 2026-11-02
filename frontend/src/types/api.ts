@@ -1748,3 +1748,51 @@ export interface SpecReviewItem {
   task_title: string;
   task_status_category: StatusCategory;
 }
+
+// ----------------------------------------------------------- project docs
+
+export type ProjectDocKind = "brd" | "prd" | "srs" | "sdd" | "rfp" | "uat";
+
+export interface ProjectBrief {
+  brief: string | null;
+  planned_start: string | null;
+  planned_end: string | null;
+  sprint_length_days: number;
+  planned_velocity: number | null;
+}
+
+export interface ProjectDocRevision {
+  version: number;
+  kind: "approval" | "ai_draft";
+  note: string | null;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface ProjectDoc {
+  id: number;
+  kind: ProjectDocKind;
+  title: string;
+  purpose: string;
+  depends_on: ProjectDocKind[];
+  status: "draft" | "in_review" | "approved";
+  /** False while it is still exactly the template outline. */
+  has_content: boolean;
+  /** Approved, but the working copy has been edited since. */
+  unapproved_changes: boolean;
+  approved_version: number | null;
+  approved_at: string | null;
+  approved_by: string | null;
+  rev: number;
+  gen_status: "none" | "queued" | "running" | "ready" | "failed";
+  gen_error: string | null;
+  gen_model: string | null;
+  generated_at: string | null;
+  edited_at: string | null;
+  updated_at: string;
+}
+
+export interface ProjectDocDetail extends ProjectDoc {
+  markdown: string;
+  revisions: ProjectDocRevision[];
+}

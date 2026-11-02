@@ -14,6 +14,8 @@ from app.models.entities import (
     PokerSession,
     PokerVote,
     Project,
+    ProjectDoc,
+    ProjectDocRevision,
     ProjectMember,
     ProjectRole,
     PullRequest,
@@ -81,4 +83,6 @@ __all__ = [
     "SpecRevision",
     "Requirement",
     "RequirementTask",
+    "ProjectDoc",
+    "ProjectDocRevision",
 ]

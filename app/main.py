@@ -20,6 +20,7 @@ from app.models import (
     Commit,
     EvaluationSheet,
     GitRepo,
+    ProjectDoc,
     RepoDoc,
     Requirement,
     Spec,
@@ -187,6 +188,10 @@ def _reconcile_orphaned_spec_extractions() -> None:
         repos = db.execute(
             update(GitRepo).where(GitRepo.spec_sync_status == "running")
             .values(spec_sync_status="failed", spec_sync_error="Interrupted by server restart.")
+        )
+        db.execute(
+            update(ProjectDoc).where(ProjectDoc.gen_status.in_(("queued", "running")))
+            .values(gen_status="failed", gen_error="Interrupted by server restart.")
         )
         db.execute(
             update(Requirement).where(Requirement.ai_check_status == "running")

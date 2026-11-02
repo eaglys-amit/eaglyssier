@@ -35,6 +35,7 @@ from app.models import (
     PokerRound,
     PokerSession,
     Project,
+    ProjectDoc,
     ProjectMember,
     ProjectRole,
     ReferenceFile,
@@ -70,12 +71,14 @@ class Cap(str, enum.Enum):
     TERMINAL = "terminal"            # per-project Claude terminal
     SPEC = "spec"                    # create/edit/approve specs and their requirements
     VERIFY = "verify"                # tick acceptance criteria verified, run AI checks
+    APPROVE = "approve"              # approve lifecycle documents (BRD, PRD, SRS…)
 
 
 # Developers hold PEOPLE only for themselves; see `Access.sees_all_people`.
 ROLE_CAPS: dict[str, frozenset[Cap]] = {
     ProjectRole.vp_product.value: frozenset({
         Cap.VIEW, Cap.REPORT, Cap.ROADMAP, Cap.POKER_VOTE, Cap.DOCS, Cap.SPEC,
+        Cap.APPROVE,
     }),
     ProjectRole.tech_lead.value: frozenset({
         Cap.VIEW, Cap.REPORT, Cap.ROADMAP, Cap.TASK, Cap.PLAN, Cap.POKER_VOTE,
@@ -85,7 +88,7 @@ ROLE_CAPS: dict[str, frozenset[Cap]] = {
     ProjectRole.project_manager.value: frozenset({
         Cap.VIEW, Cap.REPORT, Cap.ROADMAP, Cap.TASK, Cap.PLAN, Cap.POKER_VOTE,
         Cap.POKER_FACILITATE, Cap.PEOPLE, Cap.PEOPLE_MANAGE, Cap.MEMBERS, Cap.OPS,
-        Cap.DOCS, Cap.SPEC, Cap.VERIFY,
+        Cap.DOCS, Cap.SPEC, Cap.VERIFY, Cap.APPROVE,
     }),
     ProjectRole.developer.value: frozenset({
         Cap.VIEW, Cap.TASK, Cap.POKER_VOTE, Cap.PEOPLE,
@@ -159,6 +162,11 @@ POLICY: list[tuple[str, Cap]] = [
     ("* /projects/{project_id}/link-commits*", Cap.OPS),
     ("* /repos/*", Cap.OPS),
     ("* /repo-docs/*", Cap.OPS),
+    # --- project brief & lifecycle documents ---
+    ("POST /project-docs/{project_doc_id}/approve", Cap.APPROVE),
+    ("* /project-docs/*", Cap.SPEC),
+    ("PUT /projects/{project_id}/brief", Cap.SPEC),
+    ("* /projects/{project_id}/docs/*", Cap.SPEC),
     # --- specs & requirements (linking work to them is ordinary task work) ---
     ("* /requirements/{requirement_id}/tasks*", Cap.TASK),
     ("* /requirements/{requirement_id}/criteria/*", Cap.VERIFY),
@@ -219,6 +227,7 @@ _RESOLVERS: dict[str, Callable[[Session, int], int | None]] = {
     "commit_id": _via_repo(Commit, "repo_id"),
     "doc_id": _via_repo(RepoDoc, "repo_id"),
     "spec_id": _direct(Spec),
+    "project_doc_id": _direct(ProjectDoc),
     "requirement_id": lambda db, rid: db.execute(
         select(Spec.project_id).join(Requirement, Requirement.spec_id == Spec.id)
         .where(Requirement.id == rid)
