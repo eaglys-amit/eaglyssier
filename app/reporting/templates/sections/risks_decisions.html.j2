@@ -1,7 +1,24 @@
-{# Executive report: risks (AI, else the health reasons) and decisions needed. #}
+{# Executive report: the risk register's top open risks, risks (AI, else the
+   health reasons) and decisions needed. #}
 {% set ex = ctx.executive %}
 <section>
-  <h2>Risks</h2>
+  {% if ex.register_risks %}
+  <h2>Risk register — top open risks</h2>
+  <div class="card">
+    <table>
+      <thead><tr><th>Risk</th><th>Score</th><th>Owner</th><th>Mitigation</th></tr></thead>
+      <tbody>
+      {% for r in ex.register_risks %}
+        <tr><td>{{ r.key }} {{ r.title }}{% if r.status == 'mitigating' %} <span class="muted">(mitigating)</span>{% endif %}</td>
+            <td>{{ r.score }} <span class="muted">({{ r.likelihood }}×{{ r.impact }})</span></td>
+            <td>{{ r.owner or '—' }}</td><td>{{ r.mitigation or '—' }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <h2>{{ 'Other risks' if ex.register_risks else 'Risks' }}</h2>
   <div class="card">
   {% if ex.narrative and ex.narrative.risks %}
     <table>

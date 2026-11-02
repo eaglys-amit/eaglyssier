@@ -647,13 +647,21 @@ class Deliverable(Base, TimestampMixin):
     description: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(32), default="done")
     linked_task_keys: Mapped[list] = mapped_column(JSON, default=list)
-    # "ai" = LLM-generated (replaced on regenerate); "manual" = hand/seed-created (kept).
+    # "ai" = LLM-generated (replaced on regenerate); "manual" = hand/seed-created (kept);
+    # "plan" = promised by an accepted project plan (kept; status "planned" until done).
     source: Mapped[str] = mapped_column(
         String(16), nullable=False, default="manual", server_default="manual"
     )
+    # source="plan": the milestone it is due with, and the requirements it delivers.
+    milestone_id: Mapped[int | None] = mapped_column(
+        ForeignKey("milestones.id", ondelete="SET NULL")
+    )
+    due_date: Mapped[date | None] = mapped_column(Date)
+    requirement_keys: Mapped[list | None] = mapped_column(JSON)
 
     project: Mapped["Project"] = relationship(back_populates="deliverables")
     sprint: Mapped["Sprint"] = relationship()
+    milestone: Mapped["Milestone | None"] = relationship()
 
 
 class Report(Base, TimestampMixin):
@@ -1361,3 +1369,71 @@ class ProjectDocRevision(Base, TimestampMixin):
     kind: Mapped[str] = mapped_column(String(16), nullable=False)  # approval | ai_draft
     note: Mapped[str | None] = mapped_column(Text)
     created_by: Mapped[str | None] = mapped_column(String(320))
+
+
+class ProjectPlan(Base, TimestampMixin):
+    """The plan generated from a project's approved documents, until accepted.
+
+    One per project. `draft` holds milestones (with their deliverables), the
+    epic/story tree (breakdown node format plus each epic's `milestone` key)
+    and risks; the sprint schedule is not stored but computed from the draft
+    and the project's planning window on every read (app.services.project_plan),
+    so changing the velocity or dates re-plans instantly. Accepting creates the
+    sprints, milestones, tasks, deliverables and risks; `created` keeps their ids.
+    """
+
+    __tablename__ = "project_plans"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), unique=True
+    )
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="none", server_default="none"
+    )  # none | running | ready | failed | accepted
+    instructions: Mapped[str | None] = mapped_column(Text)
+    draft: Mapped[dict | None] = mapped_column(JSON)
+    # {kind: approved revision version} of the documents it was generated from.
+    source_revisions: Mapped[dict | None] = mapped_column(JSON)
+    error: Mapped[str | None] = mapped_column(Text)
+    model: Mapped[str | None] = mapped_column(String(128))
+    generated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    accepted_by: Mapped[str | None] = mapped_column(String(320))
+    # {"sprint_ids": [...], "milestone_ids", "task_ids", "deliverable_ids", "risk_ids"}
+    created: Mapped[dict | None] = mapped_column(JSON)
+
+    project: Mapped["Project"] = relationship()
+
+
+class Risk(Base, TimestampMixin):
+    """One entry in the project's risk register. Score = likelihood × impact."""
+
+    __tablename__ = "risks"
+    __table_args__ = (
+        Index("ix_risk_project_id", "project_id"),
+        UniqueConstraint("project_id", "key", name="uq_risk_project_key"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    key: Mapped[str] = mapped_column(String(32), nullable=False)  # RISK-001
+    title: Mapped[str] = mapped_column(String(512), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text)
+    # schedule | technical | scope | resource | security | compliance | vendor | business
+    category: Mapped[str | None] = mapped_column(String(32))
+    likelihood: Mapped[int] = mapped_column(Integer, nullable=False, default=3)  # 1–5
+    impact: Mapped[int] = mapped_column(Integer, nullable=False, default=3)      # 1–5
+    owner_member_id: Mapped[int | None] = mapped_column(
+        ForeignKey("members.id", ondelete="SET NULL")
+    )
+    mitigation: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="open", server_default="open"
+    )  # open | mitigating | closed | accepted
+    source: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="manual", server_default="manual"
+    )  # plan | manual
+    requirement_keys: Mapped[list] = mapped_column(JSON, default=list)
+
+    owner: Mapped["Member | None"] = relationship()

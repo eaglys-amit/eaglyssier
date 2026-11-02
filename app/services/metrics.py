@@ -508,7 +508,9 @@ def _project_breakdowns(sprints: list[Sprint], tasks: list[Task]):
 def _scope_deliverables(
     db: Session, project_id: int, sprint_ids: list[int] | None
 ) -> list[DeliverableItem]:
-    stmt = select(Deliverable).where(Deliverable.project_id == project_id)
+    # A plan's promised deliverables aren't shipped work until someone marks them.
+    stmt = select(Deliverable).where(Deliverable.project_id == project_id,
+                                     Deliverable.status != "planned")
     if sprint_ids:
         stmt = stmt.where(
             Deliverable.sprint_id.in_(sprint_ids) | (Deliverable.sprint_id.is_(None))

@@ -21,6 +21,8 @@ export const qk = {
   brief: (id: number) => ["projects", id, "brief"] as const,
   projectDocs: (id: number) => ["projects", id, "project-docs"] as const,
   projectDoc: (docId: number) => ["project-docs", docId] as const,
+  plan: (id: number) => ["projects", id, "plan"] as const,
+  risks: (id: number) => ["projects", id, "risks"] as const,
   projects: ["projects"] as const,
   project: (id: number) => ["projects", id] as const,
   sprints: (id: number) => ["projects", id, "sprints"] as const,

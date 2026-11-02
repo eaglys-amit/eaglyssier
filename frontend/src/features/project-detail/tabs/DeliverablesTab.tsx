@@ -17,7 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { api, ApiError } from "@/lib/api";
-import { formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime } from "@/lib/format";
 import { qk } from "@/lib/query-keys";
 import type { Deliverables } from "@/types/api";
 
@@ -29,6 +29,8 @@ function deliverableStatusBadge(status: string) {
       return <StatusBadge variant="success" label="Done" />;
     case "in_progress":
       return <StatusBadge variant="warning" label="In progress" />;
+    case "planned":
+      return <StatusBadge variant="neutral" label="Planned" />;
     default:
       return <StatusBadge variant="neutral" label={status || "Planned"} />;
   }
@@ -114,6 +116,9 @@ export function DeliverablesTab({ projectId }: { projectId: number }) {
                         {d.description ? (
                           <div className="mt-0.5 text-xs text-muted-foreground">{d.description}</div>
                         ) : null}
+                        {d.due_date ? (
+                          <div className="mt-0.5 text-xs text-muted-foreground">Due {formatDate(d.due_date)}</div>
+                        ) : null}
                       </TableCell>
                       <TableCell>{deliverableStatusBadge(d.status)}</TableCell>
                       <TableCell>
@@ -130,8 +135,8 @@ export function DeliverablesTab({ projectId }: { projectId: number }) {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <Badge variant={d.source === "ai" ? "default" : "secondary"}>
-                          {d.source === "ai" ? "AI" : "Manual"}
+                        <Badge variant={d.source === "ai" ? "default" : d.source === "plan" ? "outline" : "secondary"}>
+                          {d.source === "ai" ? "AI" : d.source === "plan" ? "Plan" : "Manual"}
                         </Badge>
                       </TableCell>
                     </TableRow>

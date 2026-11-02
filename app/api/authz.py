@@ -36,6 +36,7 @@ from app.models import (
     PokerSession,
     Project,
     ProjectDoc,
+    Risk,
     ProjectMember,
     ProjectRole,
     ReferenceFile,
@@ -167,6 +168,11 @@ POLICY: list[tuple[str, Cap]] = [
     ("* /project-docs/*", Cap.SPEC),
     ("PUT /projects/{project_id}/brief", Cap.SPEC),
     ("* /projects/{project_id}/docs/*", Cap.SPEC),
+    # --- project plan (accepting it creates sprints and tasks) & risk register ---
+    ("POST /projects/{project_id}/plan/accept", Cap.PLAN),
+    ("* /projects/{project_id}/plan/*", Cap.ROADMAP),
+    ("* /projects/{project_id}/risks", Cap.ROADMAP),
+    ("* /risks/*", Cap.ROADMAP),
     # --- specs & requirements (linking work to them is ordinary task work) ---
     ("* /requirements/{requirement_id}/tasks*", Cap.TASK),
     ("* /requirements/{requirement_id}/criteria/*", Cap.VERIFY),
@@ -228,6 +234,7 @@ _RESOLVERS: dict[str, Callable[[Session, int], int | None]] = {
     "doc_id": _via_repo(RepoDoc, "repo_id"),
     "spec_id": _direct(Spec),
     "project_doc_id": _direct(ProjectDoc),
+    "risk_id": _direct(Risk),
     "requirement_id": lambda db, rid: db.execute(
         select(Spec.project_id).join(Requirement, Requirement.spec_id == Spec.id)
         .where(Requirement.id == rid)

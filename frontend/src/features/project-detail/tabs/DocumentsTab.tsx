@@ -1,4 +1,5 @@
 import {
+  CalendarRange,
   ChevronRight,
   ClipboardPen,
   Download,
@@ -13,7 +14,7 @@ import {
   Upload,
 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -403,6 +404,14 @@ export function DocumentsTab({ projectId }: { projectId: number }) {
         <Button size="sm" variant="outline" disabled={draftAll.isPending} onClick={() => draftAll.mutate()}
                 title="Draft every unwritten document with AI, in order — each from the brief and the ones before it">
           <Sparkles className="size-3.5" /> Draft all with AI ({unwritten})
+        </Button>
+      ) : null}
+      {view === "project" ? (
+        <Button asChild size="sm" variant="outline"
+                title="Milestones, epics and stories, schedule, deliverables and risks from the approved documents">
+          <Link to={`/projects/${projectId}/plan`}>
+            <CalendarRange className="size-3.5" /> Project plan
+          </Link>
         </Button>
       ) : null}
       <Tabs value={view} onValueChange={(v) => setParams((p) => {

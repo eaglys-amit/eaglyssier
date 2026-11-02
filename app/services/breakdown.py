@@ -13,6 +13,7 @@ from __future__ import annotations
 import logging
 import re
 from datetime import datetime, timezone
+from typing import Callable
 
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
@@ -230,12 +231,13 @@ def _keys(value) -> list[str]:
     return out
 
 
-def normalize_nodes(raw: object, deck: list[int]) -> list[dict]:
+def normalize_nodes(raw: object, deck: list[int], keep: tuple[str, ...] = ()) -> list[dict]:
     """Coerce model (or user) output into a safe, acyclic, deck-aligned tree.
 
     Never trusts the input. Anything it can repair it repairs; anything it
     can't it drops, because a malformed tree would otherwise reach the
-    recursive renderer in the UI.
+    recursive renderer in the UI. `keep` names extra short string fields to
+    carry through (the project plan's per-epic `milestone`).
     """
     if isinstance(raw, dict):
         items = raw.get("nodes")
@@ -276,6 +278,7 @@ def normalize_nodes(raw: object, deck: list[int]) -> list[dict]:
                 "priority": _short(item.get("priority")),
                 "rationale": _text(item.get("rationale")),
                 "requirement_keys": _keys(item.get("requirement_keys")),
+                **{field: _short(item.get(field)) for field in keep},
             }
         )
 
@@ -375,43 +378,10 @@ def accept_breakdown(
         if sprint is None or sprint.project_id != breakdown.project_id:
             raise analyzers.AnalyzerError("The target sprint no longer exists.")
 
-    created: list[Task] = []
-    tagged: list[tuple[int, list[str]]] = []
-    id_map: dict[str, int] = {}
-    # Roots first, so a child's parent_id is always already known.
-    for node in _topological(nodes, wanted):
-        parent_db_id = (
-            id_map.get(node["parent"]) if node["parent"] else None
-        ) or breakdown.parent_task_id
-        task = Task(
-            project_id=breakdown.project_id,
-            source="local",
-            external_key=None,
-            sprint_id=target_sprint,
-            parent_id=parent_db_id,
-            title=node["title"],
-            description=node.get("description"),
-            acceptance_criteria=node.get("acceptance_criteria"),
-            issue_type=node.get("issue_type"),
-            priority=node.get("priority"),
-            story_points=node.get("story_points"),
-            # Proposed, not agreed. Poker offers these as their own scope so the
-            # room can challenge the model rather than inherit its guess.
-            estimate_source="ai" if node.get("story_points") is not None else None,
-            status="To Do",
-            status_category=StatusCategory.todo,
-            rank=tasks_svc.next_rank(db, breakdown.project_id),
-            # The *_src rule: without these, local tasks vanish from scope
-            # filtering, period reports, the Gantt and commit attribution.
-            created_at_src=_now(),
-            updated_at_src=_now(),
-        )
-        db.add(task)
-        db.flush()  # need the id before its children are built
-        id_map[node["id"]] = task.id
-        created.append(task)
-        if node.get("requirement_keys"):
-            tagged.append((task.id, node["requirement_keys"]))
+    created, tagged, _ = create_tasks_from_nodes(
+        db, breakdown.project_id, _topological(nodes, wanted),
+        parent_task_id=breakdown.parent_task_id, sprint_for=lambda _node: target_sprint,
+    )
 
     # Trace the new work to the spec it came from. Keys the model invented,
     # or that two specs share, are skipped rather than guessed.
@@ -431,6 +401,60 @@ def accept_breakdown(
         ):
             warnings.append(f"{tasks_svc.task_label(task)}: {warning}")
     return created, warnings
+
+
+def create_tasks_from_nodes(
+    db: Session,
+    project_id: int,
+    nodes: list[dict],
+    *,
+    parent_task_id: int | None = None,
+    sprint_for: Callable[[dict], int | None] = lambda _node: None,
+    milestone_for: Callable[[dict], int | None] = lambda _node: None,
+) -> tuple[list[Task], list[tuple[int, list[str]]], dict[str, int]]:
+    """Insert draft nodes (parents before children) as local tasks. No commit.
+
+    Returns the tasks, (task id, requirement keys) pairs for linking, and the
+    node id → task id map. Shared by breakdown accept and project plan accept.
+    """
+    created: list[Task] = []
+    tagged: list[tuple[int, list[str]]] = []
+    id_map: dict[str, int] = {}
+    for node in nodes:
+        parent_db_id = (
+            id_map.get(node["parent"]) if node["parent"] else None
+        ) or parent_task_id
+        task = Task(
+            project_id=project_id,
+            source="local",
+            external_key=None,
+            sprint_id=sprint_for(node),
+            milestone_id=milestone_for(node),
+            parent_id=parent_db_id,
+            title=node["title"],
+            description=node.get("description"),
+            acceptance_criteria=node.get("acceptance_criteria"),
+            issue_type=node.get("issue_type"),
+            priority=node.get("priority"),
+            story_points=node.get("story_points"),
+            # Proposed, not agreed. Poker offers these as their own scope so the
+            # room can challenge the model rather than inherit its guess.
+            estimate_source="ai" if node.get("story_points") is not None else None,
+            status="To Do",
+            status_category=StatusCategory.todo,
+            rank=tasks_svc.next_rank(db, project_id),
+            # The *_src rule: without these, local tasks vanish from scope
+            # filtering, period reports, the Gantt and commit attribution.
+            created_at_src=_now(),
+            updated_at_src=_now(),
+        )
+        db.add(task)
+        db.flush()  # need the id before its children are built
+        id_map[node["id"]] = task.id
+        created.append(task)
+        if node.get("requirement_keys"):
+            tagged.append((task.id, node["requirement_keys"]))
+    return created, tagged, id_map
 
 
 def _with_ancestors(by_id: dict[str, dict], node_ids: list[str]) -> set[str]:

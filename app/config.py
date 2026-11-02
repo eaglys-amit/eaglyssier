@@ -54,6 +54,9 @@ class Settings(BaseSettings):
     repo_doc_target_words: int = 1_200
     repo_doc_max_chars: int = 200_000  # cap on one document's markdown
     repo_doc_timeout_seconds: int = 300
+    # A project plan is one long generation (milestones, every epic and story,
+    # risks) — longer again than a document.
+    plan_timeout_seconds: int = 600
 
     @property
     def fernet_key(self) -> bytes:

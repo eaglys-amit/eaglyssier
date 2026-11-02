@@ -89,6 +89,17 @@ storage.
   PRD or SRS also makes its approved text a tracked spec (*Project document*
   in Specs, read-only there): each re-approval becomes the spec's next version,
   with changed requirements and their task links flagged for review.
+- **Project plan** (Documents or Milestones → *Project plan*): once the PRD or
+  SRS is approved, one AI call drafts milestones (each with its deliverables),
+  epics and estimated stories tagged with requirement keys, and a risk
+  register. The sprint schedule is computed, not generated: stories fill
+  sprints from the planned start at the planned velocity (default 8 points per
+  developer/tech lead), in milestone then epic order, and each milestone is due
+  at the end of its last story's sprint — so changing the window or velocity
+  re-plans at once. Edit the draft, then accept (Tech Lead / PM) to create the
+  sprints, milestones, epics and stories (with requirement links), planned
+  deliverables and risks. The risk register lives under Milestones → *Risks*;
+  the executive report lists its top open risks.
 - Email + password login with a role per project (see [Users & roles](#users--roles)).
 
 ## Quick start

@@ -16,6 +16,7 @@ from app.models.entities import (
     Project,
     ProjectDoc,
     ProjectDocRevision,
+    ProjectPlan,
     ProjectMember,
     ProjectRole,
     PullRequest,
@@ -28,6 +29,7 @@ from app.models.entities import (
     ReportStatus,
     Requirement,
     RequirementTask,
+    Risk,
     Spec,
     SpecRevision,
     Sprint,
@@ -85,4 +87,6 @@ __all__ = [
     "RequirementTask",
     "ProjectDoc",
     "ProjectDocRevision",
+    "ProjectPlan",
+    "Risk",
 ]

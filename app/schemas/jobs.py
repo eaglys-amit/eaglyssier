@@ -1,7 +1,7 @@
 """Status payloads for LLM/background jobs (polled by the SPA while running)."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import BaseModel
 
@@ -67,6 +67,10 @@ class DeliverableOut(ApiModel):
     linked_task_keys: list
     source: str
     sprint_id: int | None
+    # source="plan"
+    milestone_id: int | None = None
+    due_date: date | None = None
+    requirement_keys: list | None = None
 
 
 class DeliverablesOut(BaseModel):

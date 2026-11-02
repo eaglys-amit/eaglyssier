@@ -429,6 +429,10 @@ export interface Deliverable {
   linked_task_keys: string[];
   source: string;
   sprint_id: number | null;
+  /** source="plan": due with this milestone, delivering these requirements. */
+  milestone_id: number | null;
+  due_date: string | null;
+  requirement_keys: string[] | null;
 }
 
 export interface Deliverables {
@@ -1801,4 +1805,117 @@ export interface ProjectDoc {
 export interface ProjectDocDetail extends ProjectDoc {
   markdown: string;
   revisions: ProjectDocRevision[];
+}
+
+// ------------------------------------------------- project plan & risk register
+
+export interface PlanDeliverable {
+  name: string;
+  description: string | null;
+  requirement_keys: string[];
+}
+
+export interface PlanMilestone {
+  key: string;
+  name: string;
+  goal: string | null;
+  deliverables: PlanDeliverable[];
+}
+
+/** A breakdown node; top-level ones carry the milestone key they belong to. */
+export interface PlanNode extends BreakdownNode {
+  milestone: string | null;
+}
+
+export type RiskCategory =
+  | "schedule" | "technical" | "scope" | "resource" | "security" | "compliance" | "vendor" | "business";
+
+export interface PlanRisk {
+  title: string;
+  description: string | null;
+  category: RiskCategory | null;
+  likelihood: number;
+  impact: number;
+  mitigation: string | null;
+  requirement_keys: string[];
+}
+
+export interface PlanDraft {
+  milestones: PlanMilestone[];
+  nodes: PlanNode[];
+  risks: PlanRisk[];
+}
+
+export interface PlanSchedule {
+  sprints: {
+    index: number;
+    name: string;
+    start: string;
+    end: string;
+    points: number;
+    node_ids: string[];
+    milestones_due: string[];
+  }[];
+  milestones: { key: string; start: string; target: string; over_end: boolean; stories: number; points: number }[];
+  node_sprint: Record<string, number>;
+  finish: string | null;
+  over_end: boolean;
+  unestimated: number;
+  total_points: number;
+}
+
+export interface ProjectPlan {
+  status: "none" | "running" | "ready" | "failed" | "accepted";
+  instructions: string | null;
+  error: string | null;
+  model: string | null;
+  generated_at: string | null;
+  accepted_at: string | null;
+  accepted_by: string | null;
+  /** Why it can't be generated yet (no approved PRD/SRS). */
+  gate_reason: string | null;
+  documents: { kind: ProjectDocKind; title: string; approved_version: number }[];
+  /** A document was approved again since this draft was generated. */
+  stale: boolean;
+  deck: number[];
+  needs_breakdown: number[];
+  default_deck: boolean;
+  settings: {
+    start: string;
+    start_assumed: boolean;
+    end: string | null;
+    sprint_length_days: number;
+    velocity: number;
+    velocity_assumed: boolean;
+  };
+  draft: PlanDraft | null;
+  schedule: PlanSchedule | null;
+  coverage: { total: number; covered: number; uncovered: { key: string; title: string }[] } | null;
+  created: {
+    sprint_ids: number[];
+    milestone_ids: number[];
+    task_ids: number[];
+    deliverable_ids: number[];
+    risk_ids: number[];
+  } | null;
+}
+
+export type RiskStatus = "open" | "mitigating" | "closed" | "accepted";
+
+export interface Risk {
+  id: number;
+  key: string;
+  title: string;
+  description: string | null;
+  category: RiskCategory | null;
+  likelihood: number;
+  impact: number;
+  score: number;
+  owner_member_id: number | null;
+  owner_name: string | null;
+  mitigation: string | null;
+  status: RiskStatus;
+  source: "plan" | "manual";
+  requirement_keys: string[];
+  updated_at: string;
 }
