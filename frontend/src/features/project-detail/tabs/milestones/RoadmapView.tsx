@@ -157,20 +157,20 @@ function RoadmapTable({ data }: { data: Roadmap }) {
         {data.milestones.map((m) => (
           <TableRow key={m.id}>
             <TableCell className="text-xs">{m.name}</TableCell>
-            <TableCell className="text-xs">{formatDate(m.start_date)}</TableCell>
-            <TableCell className="text-xs">{formatDate(m.target_date)}</TableCell>
-            <TableCell className="text-xs">{formatDate(m.forecast_p50)}</TableCell>
-            <TableCell className="text-xs">{formatDate(m.forecast_p85)}</TableCell>
-            <TableCell className="text-right font-mono text-xs tabular-nums">
+            <TableCell className="text-xs whitespace-nowrap">{formatDate(m.start_date)}</TableCell>
+            <TableCell className="text-xs whitespace-nowrap">{formatDate(m.target_date)}</TableCell>
+            <TableCell className="text-xs whitespace-nowrap">{formatDate(m.forecast_p50)}</TableCell>
+            <TableCell className="text-xs whitespace-nowrap">{formatDate(m.forecast_p85)}</TableCell>
+            <TableCell className="text-right font-mono text-xs tabular-nums whitespace-nowrap">
               {formatChance(m.on_time_probability) ?? "—"}
             </TableCell>
-            <TableCell className="text-right font-mono text-xs tabular-nums">
+            <TableCell className="text-right font-mono text-xs tabular-nums whitespace-nowrap">
               {m.days_late === null ? "—" : m.days_late > 0 ? `+${m.days_late}d` : `${m.days_late}d`}
             </TableCell>
-            <TableCell className="text-right font-mono text-xs tabular-nums">
+            <TableCell className="text-right font-mono text-xs tabular-nums whitespace-nowrap">
               {Math.round(m.progress * 100)}%
             </TableCell>
-            <TableCell className="text-right font-mono text-xs tabular-nums">
+            <TableCell className="text-right font-mono text-xs tabular-nums whitespace-nowrap">
               {formatPoints(m.completed_points)} / {formatPoints(m.total_points)}
             </TableCell>
           </TableRow>

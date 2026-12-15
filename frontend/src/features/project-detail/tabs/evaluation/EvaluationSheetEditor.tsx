@@ -308,7 +308,7 @@ export function EvaluationSheetEditor({
                 const cells = local.axes[axis.key];
                 return (
                   <TableRow key={axis.key}>
-                    <TableCell className="align-top">
+                    <TableCell className="min-w-48 align-top break-words">
                       <div className="font-medium">{axis.label}</div>
                       <Badge variant="outline" className="mt-1 text-[10px]">
                         {axis.bucket}≒

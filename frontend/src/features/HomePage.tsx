@@ -1,7 +1,6 @@
 import {
   ArrowRight,
   FolderKanban,
-  LayoutDashboard,
   UserCog,
   Users,
   type LucideIcon,
@@ -13,20 +12,15 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { UserMenu } from "@/features/auth/UserMenu";
 import { Card, CardContent } from "@/components/ui/card";
-import { useAccess, useMe } from "@/lib/permissions";
+import { useAccess } from "@/lib/permissions";
+import { cn } from "@/lib/utils";
 
 const DESTINATIONS = [
-  {
-    to: "/portfolio",
-    label: "Portfolio",
-    icon: LayoutDashboard,
-    blurb: "Delivery health across your projects: sprints, velocity, and milestones.",
-  },
   {
     to: "/projects",
     label: "Projects",
     icon: FolderKanban,
-    blurb: "Agile project reports from Jira, GitHub, and GitLab data.",
+    blurb: "Delivery health across your projects: sprints, velocity, milestones, and specs.",
   },
   {
     to: "/members",
@@ -56,12 +50,7 @@ const DESTINATIONS = [
  */
 export function HomePage() {
   const { isAdmin } = useAccess();
-  const { data: me } = useMe();
-  // The portfolio is a VP's starting point, so it leads for them; for everyone
-  // else the project list does.
-  const isVp = !!me?.memberships.some((m) => m.role === "vp_product");
   const destinations = DESTINATIONS.filter((d) => isAdmin || !("adminOnly" in d));
-  if (!isVp) [destinations[0], destinations[1]] = [destinations[1], destinations[0]];
   return (
     <div className="flex min-h-full flex-col">
       <PageHeader
@@ -77,7 +66,13 @@ export function HomePage() {
       />
 
       <div className="mx-auto flex w-full max-w-3xl flex-1 items-center px-6 py-16">
-        <div className="grid w-full gap-4 sm:grid-cols-2">
+        {/* One row: two destinations for most, three for an admin. */}
+        <div
+          className={cn(
+            "grid w-full gap-4 sm:grid-cols-2",
+            destinations.length === 3 && "lg:grid-cols-3",
+          )}
+        >
           {destinations.map((d) => (
             <Link key={d.to} to={d.to} className="group rounded-xl">
               <Card className="h-full transition-colors group-hover:border-primary/50 group-hover:bg-accent/40">

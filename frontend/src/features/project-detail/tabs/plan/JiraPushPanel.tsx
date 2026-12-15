@@ -78,7 +78,7 @@ export function JiraPushPanel({ projectId, plan, canPush }: { projectId: number;
                 <TableRow key={`${e.kind}-${e.local_id}`}>
                   <TableCell className="text-xs capitalize text-muted-foreground">{e.kind}</TableCell>
                   <TableCell className="text-sm">{e.name}</TableCell>
-                  <TableCell className="font-mono text-xs">{e.key ?? "—"}</TableCell>
+                  <TableCell className="font-mono text-xs whitespace-nowrap">{e.key ?? "—"}</TableCell>
                   <TableCell><StatusBadge variant={RESULT[e.result].variant} label={RESULT[e.result].label} /></TableCell>
                   <TableCell className="text-xs text-muted-foreground">{e.note ?? ""}</TableCell>
                 </TableRow>

@@ -102,8 +102,8 @@ export function RiskRegister({ projectId }: { projectId: number }) {
                   const closed = r.status === "closed" || r.status === "accepted";
                   return (
                     <TableRow key={r.id} className={closed ? "opacity-60" : undefined}>
-                      <TableCell className="font-mono text-xs">{r.key}</TableCell>
-                      <TableCell>
+                      <TableCell className="font-mono text-xs whitespace-nowrap">{r.key}</TableCell>
+                      <TableCell className="min-w-64 break-words">
                         <div className="font-medium">{r.title}</div>
                         {r.description ? <div className="text-xs text-muted-foreground">{r.description}</div> : null}
                       </TableCell>

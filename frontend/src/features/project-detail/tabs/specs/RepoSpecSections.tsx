@@ -58,7 +58,7 @@ export function RepoTasksSection({ spec }: { spec: SpecDetail }) {
                   t.done !== (t.task_status_category === "done");
                 return (
                   <TableRow key={t.key} className="align-top">
-                    <TableCell className="font-mono text-xs">
+                    <TableCell className="font-mono text-xs whitespace-nowrap">
                       <span className="inline-flex items-center gap-1">
                         {t.done ? (
                           <CircleCheck className="size-3.5 text-success" aria-label="ticked" />
@@ -68,14 +68,14 @@ export function RepoTasksSection({ spec }: { spec: SpecDetail }) {
                         {t.key}
                       </span>
                     </TableCell>
-                    <TableCell className="text-sm">
+                    <TableCell className="min-w-64 text-sm break-words">
                       {t.text}
                       {t.parallel ? <span className="ml-1 text-[10px] text-muted-foreground">[P]</span> : null}
                     </TableCell>
-                    <TableCell className="font-mono text-xs text-muted-foreground">
+                    <TableCell className="font-mono text-xs text-muted-foreground break-words">
                       {[t.story, ...t.requirement_keys].filter(Boolean).join(", ") || "—"}
                     </TableCell>
-                    <TableCell className="text-xs">
+                    <TableCell className="text-xs break-words">
                       {t.task_id ? (
                         <div className="space-y-1">
                           <button type="button" className="flex max-w-full items-center gap-1.5 text-left hover:underline"

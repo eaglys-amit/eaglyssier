@@ -227,14 +227,14 @@ function BurndownTable({ data }: { data: Burndown }) {
         <TableBody>
           {data.points.map((point) => (
             <TableRow key={point.date}>
-              <TableCell className="text-xs">{formatDate(point.date)}</TableCell>
-              <TableCell className="text-right font-mono text-xs tabular-nums">
+              <TableCell className="text-xs whitespace-nowrap">{formatDate(point.date)}</TableCell>
+              <TableCell className="text-right font-mono text-xs tabular-nums whitespace-nowrap">
                 {formatPoints(point.remaining_points)}
               </TableCell>
-              <TableCell className="text-right font-mono text-xs tabular-nums">
+              <TableCell className="text-right font-mono text-xs tabular-nums whitespace-nowrap">
                 {formatPoints(point.completed_points)}
               </TableCell>
-              <TableCell className="text-right font-mono text-xs tabular-nums">
+              <TableCell className="text-right font-mono text-xs tabular-nums whitespace-nowrap">
                 {formatPoints(point.total_points)}
               </TableCell>
               <TableCell className="text-xs text-muted-foreground">
@@ -266,13 +266,13 @@ function VelocityTable({ data }: { data: Velocity }) {
           return (
             <TableRow key={sprint.sprint_id}>
               <TableCell className="text-xs">{sprint.name}</TableCell>
-              <TableCell className="text-right font-mono text-xs tabular-nums">
+              <TableCell className="text-right font-mono text-xs tabular-nums whitespace-nowrap">
                 {formatPoints(sprint.committed_points)}
               </TableCell>
-              <TableCell className="text-right font-mono text-xs tabular-nums">
+              <TableCell className="text-right font-mono text-xs tabular-nums whitespace-nowrap">
                 {formatPoints(sprint.completed_points)}
               </TableCell>
-              <TableCell className="text-right font-mono text-xs tabular-nums">
+              <TableCell className="text-right font-mono text-xs tabular-nums whitespace-nowrap">
                 {delta > 0 ? `+${formatPoints(delta)}` : formatPoints(delta)}
               </TableCell>
               <TableCell className="text-xs text-muted-foreground">{sprint.state}</TableCell>

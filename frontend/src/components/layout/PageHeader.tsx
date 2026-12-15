@@ -5,7 +5,11 @@ import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 
 /**
- * The content column's title bar. Fixed at the same height as the sidebar's
+ * The content column's title bar. It wears the sidebar's colour (and the
+ * `data-chrome` marker, see index.css), so the sidebar and the bars across the
+ * top read as one frame around the content.
+ *
+ * Fixed at the same height as the sidebar's
  * header block (`h-13`) and bordered like it, so the two read as one bar across
  * the whole window. Keep it to two lines — a back link *or* a description under
  * the title — or it will outgrow that height.
@@ -39,8 +43,9 @@ export function PageHeader({
 }) {
   return (
     <header
+      data-chrome
       className={cn(
-        "flex h-13 shrink-0 items-center gap-3 border-b bg-background px-6",
+        "flex h-13 shrink-0 items-center gap-3 border-b bg-sidebar px-6",
         sticky && "sticky top-0 z-30",
       )}
     >

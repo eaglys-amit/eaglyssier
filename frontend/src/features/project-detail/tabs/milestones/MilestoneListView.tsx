@@ -193,7 +193,7 @@ export function MilestoneListView({
                   className="cursor-pointer"
                   onClick={() => onOpenMilestone(m.id)}
                 >
-                  <TableCell>
+                  <TableCell className="min-w-64 break-words">
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-medium">{m.name}</span>
                       {m.state !== "planned" ? (
@@ -209,9 +209,9 @@ export function MilestoneListView({
                     ) : null}
                   </TableCell>
 
-                  <TableCell className="text-xs">{formatDate(m.target_date)}</TableCell>
+                  <TableCell className="text-xs whitespace-nowrap">{formatDate(m.target_date)}</TableCell>
 
-                  <TableCell>
+                  <TableCell className="whitespace-nowrap">
                     {m.sprints.length ? (
                       <div className="flex flex-wrap gap-1">
                         {m.sprints.map((s) => (
@@ -240,7 +240,7 @@ export function MilestoneListView({
                     <MilestoneProgress progress={m.progress} health={m.health} />
                   </TableCell>
 
-                  <TableCell className="text-right font-mono text-xs tabular-nums">
+                  <TableCell className="text-right font-mono text-xs tabular-nums whitespace-nowrap">
                     {formatPoints(m.completed_points)} / {formatPoints(m.total_points)}
                     {/* Says why the total looks short, rather than leaving the
                         number to be doubted. See milestones.milestone_epics. */}
@@ -254,7 +254,7 @@ export function MilestoneListView({
                     ) : null}
                   </TableCell>
 
-                  <TableCell className="text-right font-mono text-xs tabular-nums">
+                  <TableCell className="text-right font-mono text-xs tabular-nums whitespace-nowrap">
                     {m.completed_tasks} / {m.total_tasks}
                     {m.unestimated_tasks > 0 ? (
                       <span
@@ -266,7 +266,7 @@ export function MilestoneListView({
                     ) : null}
                   </TableCell>
 
-                  <TableCell className="text-xs">
+                  <TableCell className="text-xs whitespace-nowrap">
                     {m.forecast_date ? (
                       <span className="flex flex-col" title={forecastSentence(m) ?? undefined}>
                         <span>{formatDate(m.forecast_date)}</span>

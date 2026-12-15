@@ -30,6 +30,8 @@ import { SprintPlanningTab } from "@/features/project-detail/tabs/SprintPlanning
 import { TerminalTab } from "@/features/project-detail/tabs/TerminalTab";
 
 const LEGACY_PEOPLE_TABS = ["kpi", "evaluation"] as const;
+// Tabs renamed since: old key -> current key.
+const RENAMED_TABS: Record<string, TabKey> = { gantt: "timeline" };
 
 /**
  * The project's analysis views. The strip of tabs is the first thing in the
@@ -54,6 +56,11 @@ export function ProjectDetailLayout() {
       navigate(`/projects/${projectId}/people?${search}`, { replace: true });
       return;
     }
+    const renamed = RENAMED_TABS[tabParam ?? ""] ?? RENAMED_TABS[hash];
+    if (renamed) {
+      navigate(`/projects/${projectId}/${renamed}${location.search}`, { replace: true });
+      return;
+    }
     const known = isTabKey(hash) || PROJECT_SETTINGS.some((s) => s.key === hash);
     if (hash && known) {
       navigate(`/projects/${projectId}/${hash}${location.search}`, { replace: true });
@@ -76,7 +83,10 @@ export function ProjectDetailLayout() {
     <div className="flex h-full flex-col">
       {/* h-13 + border-b matches the sidebar header, so the two line up across
           the seam. Sticky: the strip stays put while a long tab scrolls. */}
-      <nav className="sticky top-0 z-30 flex h-13 shrink-0 items-end gap-1 overflow-x-auto border-b bg-background px-6">
+      <nav
+        data-chrome
+        className="sticky top-0 z-30 flex h-13 shrink-0 items-end gap-1 overflow-x-auto border-b bg-sidebar px-6"
+      >
         {PROJECT_TABS.filter((t) => access.can(tabCap(t.key))).map((t) => (
           <NavLink
             key={t.key}
@@ -120,7 +130,7 @@ export function ProjectDetailLayout() {
         {/* Off the strip too — entered from the Documents and Milestones title bars. */}
         {tab === "plan" && <PlanTab projectId={projectId} />}
         {tab === "milestones" && <MilestonesTab projectId={projectId} />}
-        {tab === "gantt" && <GanttTab projectId={projectId} />}
+        {tab === "timeline" && <GanttTab projectId={projectId} />}
         {tab === "reports" && <ReportsTab projectId={projectId} />}
         {tab === "deliverables" && <DeliverablesTab projectId={projectId} />}
         {tab === "capacity" && <CapacityTab projectId={projectId} />}

@@ -132,16 +132,16 @@ function SprintCapacityCard({
                         className="h-8 w-20 font-mono tabular-nums"
                       />
                     </TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">
+                    <TableCell className="text-right font-mono tabular-nums whitespace-nowrap">
                       {formatPoints(allocated)}
                     </TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">
+                    <TableCell className="text-right font-mono tabular-nums whitespace-nowrap">
                       {formatPoints(m.completed_points)}
                     </TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">
+                    <TableCell className="text-right font-mono tabular-nums whitespace-nowrap">
                       {delta > 0 ? `+${formatPoints(delta)}` : formatPoints(delta)}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-right whitespace-nowrap">
                       {allocated <= 0 ? (
                         <span className="text-xs text-muted-foreground">—</span>
                       ) : (

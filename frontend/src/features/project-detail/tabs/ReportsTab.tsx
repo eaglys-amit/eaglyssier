@@ -303,7 +303,7 @@ export function ReportsTab({ projectId }: { projectId: number }) {
                         <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
                           {formatDateTime(r.generated_at)}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-right whitespace-nowrap">
                           <div className="flex justify-end gap-1">
                             {r.html_url ? (
                               <Button asChild variant="ghost" size="sm">
