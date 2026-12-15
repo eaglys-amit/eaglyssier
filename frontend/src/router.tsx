@@ -1,4 +1,4 @@
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, Navigate } from "react-router-dom";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { LoginPage } from "@/features/auth/LoginPage";
@@ -6,7 +6,6 @@ import { RequireAuth } from "@/features/auth/RequireAuth";
 import { HomePage } from "@/features/HomePage";
 import { MembersPage } from "@/features/members/MembersPage";
 import { NotFoundPage } from "@/features/NotFoundPage";
-import { PortfolioPage } from "@/features/portfolio/PortfolioPage";
 import { ProjectDetailLayout } from "@/features/project-detail/ProjectDetailLayout";
 import { ProjectSettingsPage } from "@/features/project-detail/ProjectSettingsPage";
 import { ProjectShell } from "@/features/project-detail/ProjectShell";
@@ -25,7 +24,8 @@ export const router = createBrowserRouter([
         element: <AppShell />,
         children: [
           { path: "/", element: <HomePage /> },
-          { path: "/portfolio", element: <PortfolioPage /> },
+          // Portfolio merged into Projects; keep old bookmarks working.
+          { path: "/portfolio", element: <Navigate to="/projects" replace /> },
           { path: "/projects", element: <ProjectsPage /> },
           { path: "/members", element: <MembersPage /> },
           { path: "/users", element: <UsersPage /> },
