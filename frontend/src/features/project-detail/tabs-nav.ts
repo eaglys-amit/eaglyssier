@@ -63,10 +63,13 @@ export const PROJECT_TABS = [
     blurb: "Delivery targets above the sprint horizon, rolled up from linked tasks.",
   },
   {
-    key: "gantt",
-    label: "Gantt Chart",
+    // Was "Gantt Chart" at /gantt: renamed so it doesn't read as a second view
+    // of the plan next to the Milestones roadmap. This is the work actually
+    // done; ProjectDetailLayout redirects the old URL.
+    key: "timeline",
+    label: "Work Timeline",
     icon: GanttChartSquare,
-    blurb: "Task timeline across sprints, with commits attributed to the tasks they touch.",
+    blurb: "Who worked on what, sprint by sprint: each member's tasks over time, with the commits that touched them.",
   },
   {
     key: "reports",

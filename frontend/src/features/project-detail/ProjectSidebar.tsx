@@ -134,7 +134,7 @@ function NavItem({
  * and return to, not views you flip between while reading a report.
  *
  * It folds down to an icon rail (toggle at the foot, or Ctrl/⌘+B) to give wide
- * views like Gantt and Data the room; labels move into tooltips there.
+ * views like the Work Timeline and Data the room; labels move into tooltips there.
  */
 export function ProjectSidebar({
   projectId,

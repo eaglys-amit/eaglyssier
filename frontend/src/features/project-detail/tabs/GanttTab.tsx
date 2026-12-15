@@ -223,7 +223,7 @@ export function GanttTab({ projectId }: { projectId: number }) {
 
   if (isPending) {
     return (
-      <TabShell tab="gantt">
+      <TabShell tab="timeline">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Spinner /> Building timeline…
         </div>
@@ -233,9 +233,9 @@ export function GanttTab({ projectId }: { projectId: number }) {
 
   if (error) {
     return (
-      <TabShell tab="gantt">
+      <TabShell tab="timeline">
         <ErrorAlert
-          message={error instanceof ApiError ? error.detail : "Could not load the Gantt timeline."}
+          message={error instanceof ApiError ? error.detail : "Could not load the work timeline."}
         />
       </TabShell>
     );
@@ -266,7 +266,7 @@ export function GanttTab({ projectId }: { projectId: number }) {
 
   if (data.rows.length === 0 && data.unassigned.length === 0) {
     return (
-      <TabShell tab="gantt">
+      <TabShell tab="timeline">
         <EmptyState
           icon={GanttChartSquare}
           title="Nothing to chart yet"
@@ -278,7 +278,7 @@ export function GanttTab({ projectId }: { projectId: number }) {
 
   return (
     <TabShell
-      tab="gantt"
+      tab="timeline"
       // The sprint window is the tab's one control, so it belongs in the bar.
       actions={
         sprintsAsc.length > 1 ? (

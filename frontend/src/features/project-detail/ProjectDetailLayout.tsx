@@ -30,6 +30,8 @@ import { SprintPlanningTab } from "@/features/project-detail/tabs/SprintPlanning
 import { TerminalTab } from "@/features/project-detail/tabs/TerminalTab";
 
 const LEGACY_PEOPLE_TABS = ["kpi", "evaluation"] as const;
+// Tabs renamed since: old key -> current key.
+const RENAMED_TABS: Record<string, TabKey> = { gantt: "timeline" };
 
 /**
  * The project's analysis views. The strip of tabs is the first thing in the
@@ -52,6 +54,11 @@ export function ProjectDetailLayout() {
       const search = new URLSearchParams(location.search);
       search.set("section", legacy);
       navigate(`/projects/${projectId}/people?${search}`, { replace: true });
+      return;
+    }
+    const renamed = RENAMED_TABS[tabParam ?? ""] ?? RENAMED_TABS[hash];
+    if (renamed) {
+      navigate(`/projects/${projectId}/${renamed}${location.search}`, { replace: true });
       return;
     }
     const known = isTabKey(hash) || PROJECT_SETTINGS.some((s) => s.key === hash);
@@ -123,7 +130,7 @@ export function ProjectDetailLayout() {
         {/* Off the strip too — entered from the Documents and Milestones title bars. */}
         {tab === "plan" && <PlanTab projectId={projectId} />}
         {tab === "milestones" && <MilestonesTab projectId={projectId} />}
-        {tab === "gantt" && <GanttTab projectId={projectId} />}
+        {tab === "timeline" && <GanttTab projectId={projectId} />}
         {tab === "reports" && <ReportsTab projectId={projectId} />}
         {tab === "deliverables" && <DeliverablesTab projectId={projectId} />}
         {tab === "capacity" && <CapacityTab projectId={projectId} />}
