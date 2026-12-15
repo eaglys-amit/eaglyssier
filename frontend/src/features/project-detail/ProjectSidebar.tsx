@@ -155,6 +155,7 @@ export function ProjectSidebar({
   return (
     <TooltipProvider delayDuration={200}>
       <aside
+        data-chrome
         data-collapsed={collapsed}
         className={cn(
           "sticky top-0 flex h-screen shrink-0 flex-col overflow-hidden border-r bg-sidebar text-sidebar-foreground transition-[width] duration-200 ease-out",

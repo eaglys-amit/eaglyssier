@@ -218,3 +218,44 @@
     height: auto;
   }
 }
+
+/* Controls on the frame (sidebar, page headers, tab strip — marked
+ * `data-chrome`).
+ *
+ * The frame wears --sidebar, which in light mode is the same grey as
+ * --secondary and --accent, so stock secondary buttons, key badges, and ghost
+ * hovers vanish into it, and outline buttons/inputs (--background) barely lift
+ * off it. Here they get one step either side of the bar instead: fields and
+ * outline buttons sit lighter (raised), secondary fills and hovers sit darker.
+ *
+ * `utilities` layer with attribute-chain selectors, so these out-rank the
+ * single-class utilities the components ship with. Order matters where
+ * specificity ties: base, dark base, hover, dark hover. */
+@layer utilities {
+  [data-chrome] [data-slot="button"][data-variant="outline"],
+  [data-chrome] [data-slot="select-trigger"],
+  [data-chrome] [data-slot="input"] {
+    background-color: var(--card);
+  }
+  [data-chrome] [data-slot="button"][data-variant="secondary"],
+  [data-chrome] [data-slot="badge"][data-variant="secondary"] {
+    background-color: var(--sidebar-accent);
+  }
+  .dark [data-chrome] [data-slot="button"][data-variant="outline"],
+  .dark [data-chrome] [data-slot="select-trigger"],
+  .dark [data-chrome] [data-slot="input"] {
+    background-color: var(--sidebar-accent);
+  }
+  [data-chrome] [data-slot="button"][data-variant="outline"]:hover,
+  [data-chrome] [data-slot="button"][data-variant="ghost"]:hover,
+  [data-chrome] [data-slot="select-trigger"]:hover {
+    background-color: var(--sidebar-accent);
+  }
+  [data-chrome] [data-slot="button"][data-variant="secondary"]:hover {
+    background-color: color-mix(in oklab, var(--sidebar-accent), var(--foreground) 6%);
+  }
+  .dark [data-chrome] [data-slot="button"][data-variant="outline"]:hover,
+  .dark [data-chrome] [data-slot="select-trigger"]:hover {
+    background-color: var(--accent);
+  }
+}

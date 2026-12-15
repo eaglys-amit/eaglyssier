@@ -76,7 +76,10 @@ export function ProjectDetailLayout() {
     <div className="flex h-full flex-col">
       {/* h-13 + border-b matches the sidebar header, so the two line up across
           the seam. Sticky: the strip stays put while a long tab scrolls. */}
-      <nav className="sticky top-0 z-30 flex h-13 shrink-0 items-end gap-1 overflow-x-auto border-b bg-background px-6">
+      <nav
+        data-chrome
+        className="sticky top-0 z-30 flex h-13 shrink-0 items-end gap-1 overflow-x-auto border-b bg-sidebar px-6"
+      >
         {PROJECT_TABS.filter((t) => access.can(tabCap(t.key))).map((t) => (
           <NavLink
             key={t.key}
