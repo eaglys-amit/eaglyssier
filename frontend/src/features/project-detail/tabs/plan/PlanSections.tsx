@@ -281,7 +281,7 @@ export function ScheduleSection({ plan }: { plan: ProjectPlan }) {
                   {formatDate(sp.start)} – {formatDate(sp.end)}
                   {late ? <div>after the planned end</div> : null}
                 </TableCell>
-                <TableCell>
+                <TableCell className="whitespace-nowrap">
                   <div className="flex items-center gap-2">
                     <div className="h-1.5 w-24 overflow-hidden rounded bg-muted">
                       <div className={cn("h-full", sp.points > velocity ? "bg-warning" : "bg-primary")}
@@ -342,7 +342,7 @@ export function RisksSection({ edit, onChange }: { edit: PlanEdit; onChange: (e:
         <TableBody>
           {edit.risks.map((r, i) => (
             <TableRow key={i}>
-              <TableCell>
+              <TableCell className="min-w-56 break-words">
                 <Input value={r.title} aria-label="Risk" className="h-8"
                        onChange={(e) => setRisk(i, { title: e.target.value })} />
                 {r.description ? <p className="mt-1 text-xs text-muted-foreground">{r.description}</p> : null}

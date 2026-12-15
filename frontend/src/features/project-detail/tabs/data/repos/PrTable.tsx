@@ -57,7 +57,7 @@ export function PrTable({ repoId, memberId }: { repoId: number; memberId: number
       <TableBody>
         {prs.map((pr) => (
           <TableRow key={pr.id}>
-            <TableCell className="font-mono text-xs">#{pr.external_id}</TableCell>
+            <TableCell className="font-mono text-xs whitespace-nowrap">#{pr.external_id}</TableCell>
             <TableCell className="max-w-md truncate">{pr.title || "—"}</TableCell>
             <TableCell>
               <Badge
@@ -70,10 +70,10 @@ export function PrTable({ repoId, memberId }: { repoId: number; memberId: number
             <TableCell className="truncate text-muted-foreground">
               {pr.author_name || "—"}
             </TableCell>
-            <TableCell className="text-right">
+            <TableCell className="text-right whitespace-nowrap">
               <Diff additions={pr.additions} deletions={pr.deletions} />
             </TableCell>
-            <TableCell className="text-right font-mono tabular-nums">
+            <TableCell className="text-right font-mono tabular-nums whitespace-nowrap">
               {pr.reviews.length}
             </TableCell>
             <TableCell className="text-xs text-muted-foreground whitespace-nowrap">

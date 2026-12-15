@@ -214,7 +214,7 @@ export function CommitList({ repoId, memberId }: { repoId: number; memberId: num
                   })
                 }
               >
-                <TableCell className="font-mono text-xs">{shortSha(c.sha)}</TableCell>
+                <TableCell className="font-mono text-xs whitespace-nowrap">{shortSha(c.sha)}</TableCell>
                 <TableCell className="max-w-md">
                   <span className="flex items-center gap-1.5">
                     {c.is_merge ? (
@@ -231,7 +231,7 @@ export function CommitList({ repoId, memberId }: { repoId: number; memberId: num
                 <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
                   {formatDate(c.authored_at)}
                 </TableCell>
-                <TableCell className="text-right">
+                <TableCell className="text-right whitespace-nowrap">
                   <Diff additions={c.additions} deletions={c.deletions} />
                 </TableCell>
                 <TableCell>{jobBadge(c.analysis_status, { none: "—" })}</TableCell>

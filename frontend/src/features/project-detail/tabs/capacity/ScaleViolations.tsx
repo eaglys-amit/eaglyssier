@@ -79,8 +79,8 @@ export function ScaleViolations({ projectId }: { projectId: number }) {
                     })
                   }
                 >
-                  <TableCell className="font-mono text-xs">{v.task_key}</TableCell>
-                  <TableCell className="text-right font-mono text-xs tabular-nums">
+                  <TableCell className="font-mono text-xs whitespace-nowrap">{v.task_key}</TableCell>
+                  <TableCell className="text-right font-mono text-xs tabular-nums whitespace-nowrap">
                     {formatPoints(v.points)}
                   </TableCell>
                   <TableCell>
@@ -90,7 +90,7 @@ export function ScaleViolations({ projectId }: { projectId: number }) {
                       <Badge variant="secondary">{KIND_LABEL[v.kind]}</Badge>
                     )}
                   </TableCell>
-                  <TableCell className="text-xs text-muted-foreground">
+                  <TableCell className="min-w-64 text-xs text-muted-foreground break-words">
                     <span className="line-clamp-2">{v.message}</span>
                     {v.hours != null ? (
                       <span className="ml-1 font-mono tabular-nums">({v.hours}h logged)</span>

@@ -308,7 +308,7 @@ function FileRow({
           {file.kind}
         </Badge>
       </TableCell>
-      <TableCell className="text-right font-mono text-xs tabular-nums">
+      <TableCell className="text-right font-mono text-xs tabular-nums whitespace-nowrap">
         {formatBytes(file.size_bytes)}
       </TableCell>
       <TableCell>
@@ -325,7 +325,7 @@ function FileRow({
           </span>
         )}
       </TableCell>
-      <TableCell className="text-xs text-muted-foreground">
+      <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
         {formatDate(file.created_at)}
       </TableCell>
       <TableCell>

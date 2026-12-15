@@ -435,8 +435,8 @@ function SpecView({ projectId, specId, onRemoved }: { projectId: number; specId:
                     <TableRow key={r.id}
                               className={cn("cursor-pointer align-top", r.status === "removed" && "opacity-60")}
                               onClick={() => setOpenId(r.id)}>
-                      <TableCell className="font-mono text-xs">{r.key}</TableCell>
-                      <TableCell>
+                      <TableCell className="font-mono text-xs whitespace-nowrap">{r.key}</TableCell>
+                      <TableCell className="min-w-64 break-words">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className={cn("font-medium", r.status === "removed" && "line-through")}>
                             {r.title}

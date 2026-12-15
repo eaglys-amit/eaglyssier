@@ -110,8 +110,10 @@ export function DeliverablesTab({ projectId }: { projectId: number }) {
                 </TableHeader>
                 <TableBody>
                   {data.items.map((d) => (
-                    <TableRow key={d.id}>
-                      <TableCell className="max-w-md">
+                    // Top-aligned: the deliverable cell wraps to several lines,
+                    // and the badges beside it should sit level with its name.
+                    <TableRow key={d.id} className="align-top">
+                      <TableCell className="min-w-64 break-words">
                         <div className="font-medium">{d.name}</div>
                         {d.description ? (
                           <div className="mt-0.5 text-xs text-muted-foreground">{d.description}</div>

@@ -187,7 +187,7 @@ export function MembersPage() {
                     <TableCell className="text-muted-foreground">
                       {m.primary_email || "—"}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-right whitespace-nowrap">
                       <div className="flex justify-end gap-1">
                         <Button
                           variant="ghost"

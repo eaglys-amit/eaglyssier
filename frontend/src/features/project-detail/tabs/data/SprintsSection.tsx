@@ -66,13 +66,13 @@ function TaskTable({ tasks }: { tasks: Task[] }) {
               setParams(params);
             }}
           >
-            <TableCell className="font-mono text-xs">{taskLabel(t)}</TableCell>
+            <TableCell className="font-mono text-xs whitespace-nowrap">{taskLabel(t)}</TableCell>
             <TableCell className="max-w-md truncate">{t.title}</TableCell>
             <TableCell>{taskCategoryBadge(t.status_category, t.status)}</TableCell>
             <TableCell className="truncate text-muted-foreground">
               {t.assignee_name || "—"}
             </TableCell>
-            <TableCell className="text-right font-mono tabular-nums">
+            <TableCell className="text-right font-mono tabular-nums whitespace-nowrap">
               {t.story_points ?? "—"}
             </TableCell>
           </TableRow>

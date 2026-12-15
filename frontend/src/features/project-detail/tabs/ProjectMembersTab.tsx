@@ -214,7 +214,7 @@ export function ProjectMembersTab({ projectId }: { projectId: number }) {
                         ) : null}
                       </div>
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-right whitespace-nowrap">
                       {manage ? (
                       <ConfirmDialog
                         trigger={
