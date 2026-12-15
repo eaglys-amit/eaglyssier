@@ -6,6 +6,11 @@ Config keys:
   project_key         -> Jira project key (JQL filter for issues)
   story_points_field  -> custom field id for story points (default customfield_10016)
 Credentials blob: the Atlassian API token.
+
+Mostly read-only (sync). The write methods at the bottom — versions, issues,
+sprints — are used only by pushing an accepted project plan
+(app.services.jira_push), and need a token allowed to create issues, versions
+and (for sprints) manage the board.
 """
 from __future__ import annotations
 
@@ -37,6 +42,41 @@ def _parse_date(value: str | None) -> date | None:
 
 # Block-level ADF nodes after which we emit a line break.
 _ADF_BLOCKS = {"paragraph", "heading", "listItem", "blockquote", "codeBlock"}
+
+
+def text_to_adf(text: str | None) -> dict | None:
+    """Plain text as an ADF document: one paragraph per line."""
+    lines = [ln.rstrip() for ln in (text or "").strip().splitlines()]
+    if not any(lines):
+        return None
+    return {
+        "type": "doc", "version": 1,
+        "content": [
+            {"type": "paragraph", "content": [{"type": "text", "text": ln}]} if ln
+            else {"type": "paragraph", "content": []}
+            for ln in lines
+        ],
+    }
+
+
+class JiraWriteError(ConnectorError):
+    """A rejected write, with Jira's per-field errors (field id -> message)."""
+
+    def __init__(self, message: str, field_errors: dict[str, str] | None = None):
+        super().__init__(message)
+        self.field_errors = field_errors or {}
+
+
+def _write_error(what: str, r: httpx.Response) -> JiraWriteError:
+    try:
+        body = r.json()
+    except ValueError:
+        body = {}
+    fields = body.get("errors") if isinstance(body, dict) else None
+    messages = body.get("errorMessages") if isinstance(body, dict) else None
+    detail = "; ".join([*(messages or []), *(f"{k}: {v}" for k, v in (fields or {}).items())])
+    return JiraWriteError(f"{what} failed: {r.status_code} {detail or r.text[:200]}",
+                          fields if isinstance(fields, dict) else None)
 
 
 def _adf_to_text(node) -> str:
@@ -263,3 +303,60 @@ class JiraConnector(IssueTrackerConnector):
             started_at=self._first_in_progress(issue.get("changelog", {}), cat_map or {}),
             resolved_at=_parse_dt(f.get("resolutiondate")),
         )
+
+    # ------------------------------------------------------------------ writes
+
+    def project_id(self, project_key: str) -> str:
+        with self._client() as c:
+            r = c.get(f"/rest/api/3/project/{project_key}")
+            if r.status_code >= 400:
+                raise _write_error(f"Looking up Jira project {project_key}", r)
+            return str(r.json()["id"])
+
+    def create_version(self, project_id: str, name: str, *, start: date | None = None,
+                       release: date | None = None, description: str | None = None) -> str:
+        """A Jira version (release); returns its id."""
+        body: dict = {"projectId": int(project_id), "name": name[:255]}
+        if start:
+            body["startDate"] = start.isoformat()
+        if release:
+            body["releaseDate"] = release.isoformat()
+        if description:
+            body["description"] = description[:1000]
+        with self._client() as c:
+            r = c.post("/rest/api/3/version", json=body)
+            if r.status_code >= 400:
+                raise _write_error(f"Creating version {name!r}", r)
+            return str(r.json()["id"])
+
+    def create_issue(self, project_key: str, fields: dict) -> str:
+        """Create an issue from a ready `fields` dict (project is filled in); returns its key."""
+        with self._client() as c:
+            r = c.post("/rest/api/3/issue", json={"fields": {"project": {"key": project_key}, **fields}})
+            if r.status_code >= 400:
+                raise _write_error(f"Creating issue {fields.get('summary', '')!r}", r)
+            return str(r.json()["key"])
+
+    def create_sprint(self, name: str, *, start: date | None, end: date | None,
+                      goal: str | None = None) -> str:
+        """A future sprint on the configured board; returns its id."""
+        body: dict = {"name": name[:255], "originBoardId": int(self._board_id)}
+        if start:
+            body["startDate"] = f"{start.isoformat()}T09:00:00.000Z"
+        if end:
+            body["endDate"] = f"{end.isoformat()}T17:00:00.000Z"
+        if goal:
+            body["goal"] = goal[:1000]
+        with self._client() as c:
+            r = c.post("/rest/agile/1.0/sprint", json=body)
+            if r.status_code >= 400:
+                raise _write_error(f"Creating sprint {name!r}", r)
+            return str(r.json()["id"])
+
+    def move_to_sprint(self, sprint_id: str, issue_keys: list[str]) -> None:
+        with self._client() as c:
+            for i in range(0, len(issue_keys), 50):  # the API takes at most 50 per call
+                r = c.post(f"/rest/agile/1.0/sprint/{sprint_id}/issue",
+                           json={"issues": issue_keys[i:i + 50]})
+                if r.status_code >= 400:
+                    raise _write_error(f"Moving issues into sprint {sprint_id}", r)

@@ -6,7 +6,7 @@ from datetime import date, timedelta
 import pytest
 
 from app.api.routes import reports as reports_routes
-from app.models import Milestone, Project, Report, Sprint, StatusCategory, Task
+from app.models import Milestone, Project, Report, Risk, Sprint, StatusCategory, Task
 from app.reporting.charts import build_charts
 from app.scheduler import weekly_exec_scope
 from app.services import analyzers, exec_report
@@ -120,3 +120,19 @@ def test_weekly_scope_covers_previous_seven_days():
     assert weekly_exec_scope(date(2026, 10, 19)) == {
         "kind": "executive", "start": "2026-10-12", "end": "2026-10-18",
     }
+
+
+def test_top_open_risks_from_the_register(db, monkeypatch):
+    pid = _seed(db)
+    db.add_all([
+        Risk(project_id=pid, key="RISK-001", title="Vendor slips", likelihood=4, impact=5,
+             mitigation="Second vendor"),
+        Risk(project_id=pid, key="RISK-002", title="Minor churn", likelihood=1, impact=2),
+        Risk(project_id=pid, key="RISK-003", title="Old worry", likelihood=5, impact=5,
+             status="closed"),
+    ])
+    db.commit()
+    ctx, html = _render(db, pid, monkeypatch, _FakeAnalyzer(error=AnalyzerError("offline")))
+    assert [r["key"] for r in ctx.executive.register_risks] == ["RISK-001", "RISK-002"]
+    assert "Risk register" in html and "Vendor slips" in html and "Second vendor" in html
+    assert "Old worry" not in html

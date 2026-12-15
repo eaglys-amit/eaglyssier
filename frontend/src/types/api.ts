@@ -429,6 +429,10 @@ export interface Deliverable {
   linked_task_keys: string[];
   source: string;
   sprint_id: number | null;
+  /** source="plan": due with this milestone, delivering these requirements. */
+  milestone_id: number | null;
+  due_date: string | null;
+  requirement_keys: string[] | null;
 }
 
 export interface Deliverables {
@@ -1657,7 +1661,7 @@ export interface UntracedTask {
 export interface SpecSummary {
   id: number;
   title: string;
-  source: "document" | "repo";
+  source: "document" | "repo" | "authored";
   status: "draft" | "approved";
   version: number;
   extract_status: "none" | "running" | "ready" | "failed";
@@ -1675,6 +1679,9 @@ export interface SpecSummary {
   ref: string | null;
   /** The folder disappeared from the repo on the last sync; kept, not deleted. */
   missing_in_repo: boolean;
+  /** source="authored": the project document it is extracted from. */
+  project_doc_id: number | null;
+  project_doc_kind: ProjectDocKind | null;
 }
 
 /** One tasks.md line and the tracker task it matched (match only — never created). */
@@ -1747,4 +1754,185 @@ export interface SpecReviewItem {
   task_key: string;
   task_title: string;
   task_status_category: StatusCategory;
+}
+
+// ----------------------------------------------------------- project docs
+
+export type ProjectDocKind = "brd" | "prd" | "srs" | "sdd" | "rfp" | "uat";
+
+export interface ProjectBrief {
+  brief: string | null;
+  planned_start: string | null;
+  planned_end: string | null;
+  sprint_length_days: number;
+  planned_velocity: number | null;
+}
+
+export interface ProjectDocRevision {
+  version: number;
+  kind: "approval" | "ai_draft";
+  note: string | null;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface ProjectDoc {
+  id: number;
+  kind: ProjectDocKind;
+  title: string;
+  purpose: string;
+  depends_on: ProjectDocKind[];
+  status: "draft" | "in_review" | "approved";
+  /** False while it is still exactly the template outline. */
+  has_content: boolean;
+  /** Approved, but the working copy has been edited since. */
+  unapproved_changes: boolean;
+  approved_version: number | null;
+  approved_at: string | null;
+  approved_by: string | null;
+  rev: number;
+  gen_status: "none" | "queued" | "running" | "ready" | "failed";
+  gen_error: string | null;
+  gen_model: string | null;
+  generated_at: string | null;
+  edited_at: string | null;
+  updated_at: string;
+  /** BRD/PRD/SRS: the spec its approved text is tracked as (after first approval). */
+  spec_id: number | null;
+  spec_extract_status: "none" | "running" | "ready" | "failed" | null;
+}
+
+export interface ProjectDocDetail extends ProjectDoc {
+  markdown: string;
+  revisions: ProjectDocRevision[];
+}
+
+// ------------------------------------------------- project plan & risk register
+
+export interface PlanDeliverable {
+  name: string;
+  description: string | null;
+  requirement_keys: string[];
+}
+
+export interface PlanMilestone {
+  key: string;
+  name: string;
+  goal: string | null;
+  deliverables: PlanDeliverable[];
+}
+
+/** A breakdown node; top-level ones carry the milestone key they belong to. */
+export interface PlanNode extends BreakdownNode {
+  milestone: string | null;
+}
+
+export type RiskCategory =
+  | "schedule" | "technical" | "scope" | "resource" | "security" | "compliance" | "vendor" | "business";
+
+export interface PlanRisk {
+  title: string;
+  description: string | null;
+  category: RiskCategory | null;
+  likelihood: number;
+  impact: number;
+  mitigation: string | null;
+  requirement_keys: string[];
+}
+
+export interface PlanDraft {
+  milestones: PlanMilestone[];
+  nodes: PlanNode[];
+  risks: PlanRisk[];
+}
+
+export interface PlanSchedule {
+  sprints: {
+    index: number;
+    name: string;
+    start: string;
+    end: string;
+    points: number;
+    node_ids: string[];
+    milestones_due: string[];
+  }[];
+  milestones: { key: string; start: string; target: string; over_end: boolean; stories: number; points: number }[];
+  node_sprint: Record<string, number>;
+  finish: string | null;
+  over_end: boolean;
+  unestimated: number;
+  total_points: number;
+}
+
+export interface ProjectPlan {
+  status: "none" | "running" | "ready" | "failed" | "accepted";
+  instructions: string | null;
+  error: string | null;
+  model: string | null;
+  generated_at: string | null;
+  accepted_at: string | null;
+  accepted_by: string | null;
+  /** Why it can't be generated yet (no approved PRD/SRS). */
+  gate_reason: string | null;
+  documents: { kind: ProjectDocKind; title: string; approved_version: number }[];
+  /** A document was approved again since this draft was generated. */
+  stale: boolean;
+  deck: number[];
+  needs_breakdown: number[];
+  default_deck: boolean;
+  settings: {
+    start: string;
+    start_assumed: boolean;
+    end: string | null;
+    sprint_length_days: number;
+    velocity: number;
+    velocity_assumed: boolean;
+  };
+  draft: PlanDraft | null;
+  schedule: PlanSchedule | null;
+  coverage: { total: number; covered: number; uncovered: { key: string; title: string }[] } | null;
+  created: {
+    sprint_ids: number[];
+    milestone_ids: number[];
+    task_ids: number[];
+    deliverable_ids: number[];
+    risk_ids: number[];
+  } | null;
+  /** Why it can't be pushed to Jira (no integration / project_key). */
+  push_blocker: string | null;
+  /** The Jira integration has a board_id, so sprints are created too. */
+  push_sprints: boolean;
+  push_status: "none" | "running" | "done" | "partial" | "failed";
+  push_log: PushLogEntry[];
+  push_error: string | null;
+  pushed_at: string | null;
+}
+
+export interface PushLogEntry {
+  kind: "version" | "epic" | "story" | "sprint";
+  local_id: number;
+  name: string;
+  result: "created" | "existing" | "skipped" | "failed";
+  key: string | null;
+  note: string | null;
+}
+
+export type RiskStatus = "open" | "mitigating" | "closed" | "accepted";
+
+export interface Risk {
+  id: number;
+  key: string;
+  title: string;
+  description: string | null;
+  category: RiskCategory | null;
+  likelihood: number;
+  impact: number;
+  score: number;
+  owner_member_id: number | null;
+  owner_name: string | null;
+  mitigation: string | null;
+  status: RiskStatus;
+  source: "plan" | "manual";
+  requirement_keys: string[];
+  updated_at: string;
 }

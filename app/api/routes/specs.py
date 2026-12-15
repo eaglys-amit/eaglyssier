@@ -120,6 +120,8 @@ def get_spec(spec_id: int, db: Session = Depends(get_db)):
 @router.patch("/specs/{spec_id}", response_model=SpecDetail)
 def patch_spec(spec_id: int, body: SpecPatchIn, db: Session = Depends(get_db)):
     spec = specs_svc.get_spec_or_404(db, spec_id)
+    if spec.source == "authored":
+        raise HTTPException(409, "This spec follows its project document; edit and approve the document.")
     if body.title is not None and body.title.strip():
         spec.title = body.title.strip()[:512]
     if body.status is not None:
@@ -140,7 +142,7 @@ def delete_spec(spec_id: int, db: Session = Depends(get_db)):
 def re_extract(spec_id: int, background: BackgroundTasks, db: Session = Depends(get_db)):
     """Retry a failed extraction (or re-read the current file)."""
     spec = specs_svc.get_spec_or_404(db, spec_id)
-    if spec.source != "document":
+    if spec.source == "repo":
         raise HTTPException(409, "Repository specs are re-read by syncing them.")
     _start_extraction(db, spec, background)
     return specs_svc.spec_detail(db, spec_id)
@@ -155,7 +157,7 @@ async def upload_version(
     spec = specs_svc.get_spec_or_404(db, spec_id)
     if spec.source != "document":
         await file.close()
-        raise HTTPException(409, "This spec is synced from its repository; change it there.")
+        raise HTTPException(409, "This spec isn't read from an uploaded file; change it at its source.")
     current = spec.reference_file
     try:
         data = await _read_capped(file)

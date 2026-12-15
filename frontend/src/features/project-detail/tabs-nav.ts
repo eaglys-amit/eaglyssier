@@ -1,5 +1,6 @@
 import {
   BookText,
+  CalendarRange,
   ClipboardList,
   FileCheck2,
   Database,
@@ -38,7 +39,7 @@ export const PROJECT_TABS = [
     key: "documents",
     label: "Documents",
     icon: FileText,
-    blurb: "Specs, notes and exports the work came from, with the text extracted from each.",
+    blurb: "The project's lifecycle documents (brief, BRD, PRD, SRS, SDD, RFP, UAT) and uploaded reference files.",
   },
   // Documents promoted to tracked specs: each requirement traced to its work.
   {
@@ -123,6 +124,11 @@ export const PROJECT_TABS = [
  * repository rather than to the project, so a tab of its own would really have
  * to be a tab per repository. It is entered per repo from the Repositories
  * panel on the Data tab and carries the repo in `?repo=`.
+ *
+ * Project Plan is a step, not a view: once the PRD or SRS is approved it
+ * drafts milestones, epics/stories, the sprint schedule, deliverables and
+ * risks, and accepting it puts them on the board — after which the regular
+ * tabs track them. Entered from the Documents and Milestones title bars.
  */
 export const OFF_STRIP_TABS = [
   {
@@ -138,6 +144,13 @@ export const OFF_STRIP_TABS = [
     icon: BookText,
     blurb:
       "AI-written documentation for one repository: a folder tree of documents you can generate, edit and export.",
+  },
+  {
+    key: "plan",
+    label: "Project Plan",
+    icon: CalendarRange,
+    blurb:
+      "Milestones, epics and stories, sprint schedule, deliverables and risks — drafted from the approved documents, accepted onto the board.",
   },
 ] as const satisfies ReadonlyArray<{
   key: string;

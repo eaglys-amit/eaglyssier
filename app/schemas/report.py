@@ -184,6 +184,8 @@ class ExecutiveSection(BaseModel):
     spec_coverage: dict | None = None
     spec_rows: list[dict] = Field(default_factory=list)
     spec_gaps: list[dict] = Field(default_factory=list)
+    # Top open entries of the project's risk register (key, title, score, owner…).
+    register_risks: list[dict] = Field(default_factory=list)
     narrative: ExecNarrative | None = None
     # Why there's no narrative (provider error, not configured), if there isn't.
     narrative_error: str | None = None

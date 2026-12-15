@@ -1,4 +1,4 @@
-import { ListChecks, Map } from "lucide-react";
+import { ListChecks, Map, ShieldAlert } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 /**
@@ -8,10 +8,12 @@ import type { LucideIcon } from "lucide-react";
  *
  * Two views over one dataset, not two features: the roadmap is for reading
  * dates against the sprint cadence, the list is for reading numbers and editing.
+ * The risk register sits alongside: what threatens those dates.
  */
 export const MILESTONE_VIEWS = [
   { key: "roadmap", label: "Roadmap", icon: Map },
   { key: "list", label: "List", icon: ListChecks },
+  { key: "risks", label: "Risks", icon: ShieldAlert },
 ] as const satisfies ReadonlyArray<{
   key: string;
   label: string;

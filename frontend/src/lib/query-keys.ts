@@ -15,6 +15,14 @@ export const qk = {
   specUntraced: (id: number) => ["projects", id, "specs", "untraced"] as const,
   spec: (specId: number) => ["specs", specId] as const,
   taskRequirements: (taskId: number) => ["tasks", taskId, "requirements"] as const,
+  // Inception: the brief and the lifecycle documents. The list is polled while
+  // drafts run; one document's detail has its own root so polling the list
+  // doesn't refetch the (large) markdown being edited.
+  brief: (id: number) => ["projects", id, "brief"] as const,
+  projectDocs: (id: number) => ["projects", id, "project-docs"] as const,
+  projectDoc: (docId: number) => ["project-docs", docId] as const,
+  plan: (id: number) => ["projects", id, "plan"] as const,
+  risks: (id: number) => ["projects", id, "risks"] as const,
   projects: ["projects"] as const,
   project: (id: number) => ["projects", id] as const,
   sprints: (id: number) => ["projects", id, "sprints"] as const,

@@ -1,6 +1,6 @@
 import { FileCheck2, GitBranch, LayoutList, Loader2, Plus, RefreshCw, Trash2, Upload } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -132,7 +132,9 @@ function SpecStatusBadges({ spec }: { spec: SpecSummary }) {
         label={spec.status === "approved" ? "Approved" : "Draft"}
       />
       {spec.version ? <Badge variant="outline">v{spec.version}</Badge> : null}
-      <Badge variant="secondary">{spec.source === "repo" ? "Repository" : "Document"}</Badge>
+      <Badge variant="secondary">
+        {spec.source === "repo" ? "Repository" : spec.source === "authored" ? "Project document" : "Document"}
+      </Badge>
       {spec.missing_in_repo ? (
         <StatusBadge variant="warning" label="No longer in the repository" />
       ) : null}
@@ -247,6 +249,7 @@ function SpecHeader({ projectId, spec, onRemoved }: { projectId: number; spec: S
   const m = useSpecMutations(projectId, spec.id);
   const fileInput = useRef<HTMLInputElement>(null);
   const isDoc = spec.source === "document";
+  const isAuthored = spec.source === "authored";
   const busy = spec.extract_status === "running";
 
   return (
@@ -264,6 +267,10 @@ function SpecHeader({ projectId, spec, onRemoved }: { projectId: number; spec: S
               ) : (
                 <span className="font-mono">{spec.repo_name}/{spec.path}</span>
               )
+            ) : isAuthored && spec.project_doc_kind ? (
+              <Link to={`/projects/${projectId}/documents?doc=${spec.project_doc_kind}`} className="hover:underline">
+                {spec.filename} — change it there and approve it again
+              </Link>
             ) : spec.filename ? (
               <span>{spec.filename}</span>
             ) : null}
@@ -277,7 +284,7 @@ function SpecHeader({ projectId, spec, onRemoved }: { projectId: number; spec: S
         ) : null}
         {canEdit ? (
           <div className="flex flex-wrap gap-1.5">
-            {spec.version ? (
+            {spec.version && !isAuthored ? (
               <Button size="sm" variant={spec.status === "approved" ? "outline" : "default"}
                       disabled={m.patch.isPending}
                       onClick={() => m.patch.mutate({ status: spec.status === "approved" ? "draft" : "approved" })}>
@@ -309,6 +316,12 @@ function SpecHeader({ projectId, spec, onRemoved }: { projectId: number; spec: S
                 ) : null}
               </>
             ) : null}
+            {isAuthored && spec.extract_status === "failed" ? (
+              <Button size="sm" variant="outline" disabled={m.reExtract.isPending}
+                      onClick={() => m.reExtract.mutate()}>
+                <RefreshCw className="size-3.5" /> Retry
+              </Button>
+            ) : null}
             <ConfirmDialog
               trigger={
                 <Button size="sm" variant="ghost" className="text-muted-foreground">
@@ -317,7 +330,11 @@ function SpecHeader({ projectId, spec, onRemoved }: { projectId: number; spec: S
                 </Button>
               }
               title={`Stop tracking “${spec.title}”?`}
-              description="Its requirements and task links are deleted. The document itself stays in Documents."
+              description={
+                isAuthored
+                  ? "Its requirements and task links are deleted. It is tracked again the next time the document is approved."
+                  : "Its requirements and task links are deleted. The document itself stays in Documents."
+              }
               confirmLabel="Stop tracking"
               onConfirm={() => m.remove.mutate(undefined, { onSuccess: onRemoved })}
             />

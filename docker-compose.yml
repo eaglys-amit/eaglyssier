@@ -67,6 +67,9 @@ services:
       S3_SECRET_KEY: ${RUSTFS_SECRET_KEY:-rustfsadmin}
       S3_BUCKET: ${S3_BUCKET:-reports}
       SECRET_KEY: ${SECRET_KEY:-change-me-32-byte-dev-secret-key!}
+      # First admin, created on startup while the users table is empty.
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       # Off in dev: syncs run on manual click, so the hot-reloader doesn't keep
       # interrupting scheduled background syncs. Set RUN_SCHEDULER=true to enable.
       RUN_SCHEDULER: ${RUN_SCHEDULER:-false}

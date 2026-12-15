@@ -88,6 +88,15 @@ class Project(Base, TimestampMixin):
     exec_report_weekly: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
+    # Inception: the brief the lifecycle documents are drafted from, and the
+    # planning window a generated plan is scheduled into (app.services.project_docs).
+    brief: Mapped[str | None] = mapped_column(Text)
+    planned_start: Mapped[date | None] = mapped_column(Date)
+    planned_end: Mapped[date | None] = mapped_column(Date)
+    sprint_length_days: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=14, server_default="14"
+    )
+    planned_velocity: Mapped[float | None] = mapped_column(Float)  # points per sprint
 
     integrations: Mapped[list["Integration"]] = relationship(
         back_populates="project", cascade="all, delete-orphan"
@@ -381,6 +390,9 @@ class Milestone(Base, TimestampMixin):
     released_date: Mapped[date | None] = mapped_column(Date)
     # Roadmap row order, sparse like Task.rank (see tasks_svc.RANK_STEP).
     rank: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    # The Jira version (release) created for it by a plan push; tasks pushed
+    # with it carry it as their fixVersion.
+    external_version_id: Mapped[str | None] = mapped_column(String(64))
 
     project: Mapped["Project"] = relationship()
     tasks: Mapped[list["Task"]] = relationship(back_populates="milestone")
@@ -638,13 +650,21 @@ class Deliverable(Base, TimestampMixin):
     description: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(32), default="done")
     linked_task_keys: Mapped[list] = mapped_column(JSON, default=list)
-    # "ai" = LLM-generated (replaced on regenerate); "manual" = hand/seed-created (kept).
+    # "ai" = LLM-generated (replaced on regenerate); "manual" = hand/seed-created (kept);
+    # "plan" = promised by an accepted project plan (kept; status "planned" until done).
     source: Mapped[str] = mapped_column(
         String(16), nullable=False, default="manual", server_default="manual"
     )
+    # source="plan": the milestone it is due with, and the requirements it delivers.
+    milestone_id: Mapped[int | None] = mapped_column(
+        ForeignKey("milestones.id", ondelete="SET NULL")
+    )
+    due_date: Mapped[date | None] = mapped_column(Date)
+    requirement_keys: Mapped[list | None] = mapped_column(JSON)
 
     project: Mapped["Project"] = relationship(back_populates="deliverables")
     sprint: Mapped["Sprint"] = relationship()
+    milestone: Mapped["Milestone | None"] = relationship()
 
 
 class Report(Base, TimestampMixin):
@@ -1136,8 +1156,10 @@ class SprintSnapshot(Base, TimestampMixin):
 class Spec(Base, TimestampMixin):
     """A specification whose requirements are tracked against the work.
 
-    Comes from an uploaded reference document (`source="document"`) or from a
-    spec folder in a repository (`source="repo"`, synced, read-only here).
+    Comes from an uploaded reference document (`source="document"`), from a
+    spec folder in a repository (`source="repo"`, synced, read-only here), or
+    from an approved project document (`source="authored"`: BRD/PRD/SRS,
+    re-extracted each time the document is approved, read-only here).
     `version` counts applied revisions; see app.services.specs for how a new
     version is compared with the last.
     """
@@ -1153,6 +1175,10 @@ class Spec(Base, TimestampMixin):
     # (and its requirements) if someone tidies the file away.
     reference_file_id: Mapped[int | None] = mapped_column(
         ForeignKey("reference_files.id", ondelete="SET NULL")
+    )
+    # source="authored": the lifecycle document it is extracted from.
+    project_doc_id: Mapped[int | None] = mapped_column(
+        ForeignKey("project_docs.id", ondelete="SET NULL"), unique=True
     )
     # source="repo": where it lives (filled in by repo sync).
     repo_id: Mapped[int | None] = mapped_column(ForeignKey("git_repos.id", ondelete="CASCADE"))
@@ -1193,6 +1219,7 @@ class Spec(Base, TimestampMixin):
     reference_file: Mapped["ReferenceFile | None"] = relationship(
         foreign_keys=[reference_file_id]
     )
+    project_doc: Mapped["ProjectDoc | None"] = relationship()
     requirements: Mapped[list["Requirement"]] = relationship(
         back_populates="spec", cascade="all, delete-orphan", order_by="Requirement.rank"
     )
@@ -1290,3 +1317,135 @@ class RequirementTask(Base, TimestampMixin):
 
     requirement: Mapped["Requirement"] = relationship(back_populates="task_links")
     task: Mapped["Task"] = relationship()
+
+
+class ProjectDoc(Base, TimestampMixin):
+    """An authored lifecycle document (BRD, PRD, SRS, SDD, RFP, UAT plan).
+
+    `markdown` is the working copy people edit. Specs and the generated plan
+    only ever read the approved revision (`approved_revision_id`), so editing
+    an approved document doesn't change what downstream work is built from
+    until it is approved again.
+    """
+
+    __tablename__ = "project_docs"
+    __table_args__ = (UniqueConstraint("project_id", "kind", name="uq_project_doc_kind"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)  # brd|prd|srs|sdd|rfp|uat
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    rank: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    markdown: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    # Bumped on every save; a save carrying an older rev is refused (409).
+    rev: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="draft", server_default="draft"
+    )  # draft | in_review | approved
+    approved_revision_id: Mapped[int | None] = mapped_column(
+        ForeignKey("project_doc_revisions.id", ondelete="SET NULL", use_alter=True)
+    )
+    gen_status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="none", server_default="none"
+    )  # none | queued | running | ready | failed
+    gen_error: Mapped[str | None] = mapped_column(Text)
+    gen_model: Mapped[str | None] = mapped_column(String(128))
+    generated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    project: Mapped["Project"] = relationship()
+    approved_revision: Mapped["ProjectDocRevision | None"] = relationship(
+        foreign_keys=[approved_revision_id]
+    )
+
+
+class ProjectDocRevision(Base, TimestampMixin):
+    """An immutable snapshot: written on approval and after each AI draft."""
+
+    __tablename__ = "project_doc_revisions"
+    __table_args__ = (UniqueConstraint("doc_id", "version", name="uq_project_doc_revision"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    doc_id: Mapped[int] = mapped_column(ForeignKey("project_docs.id", ondelete="CASCADE"))
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    markdown: Mapped[str] = mapped_column(Text, nullable=False)
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)  # approval | ai_draft
+    note: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[str | None] = mapped_column(String(320))
+
+
+class ProjectPlan(Base, TimestampMixin):
+    """The plan generated from a project's approved documents, until accepted.
+
+    One per project. `draft` holds milestones (with their deliverables), the
+    epic/story tree (breakdown node format plus each epic's `milestone` key)
+    and risks; the sprint schedule is not stored but computed from the draft
+    and the project's planning window on every read (app.services.project_plan),
+    so changing the velocity or dates re-plans instantly. Accepting creates the
+    sprints, milestones, tasks, deliverables and risks; `created` keeps their ids.
+    """
+
+    __tablename__ = "project_plans"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), unique=True
+    )
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="none", server_default="none"
+    )  # none | running | ready | failed | accepted
+    instructions: Mapped[str | None] = mapped_column(Text)
+    draft: Mapped[dict | None] = mapped_column(JSON)
+    # {kind: approved revision version} of the documents it was generated from.
+    source_revisions: Mapped[dict | None] = mapped_column(JSON)
+    error: Mapped[str | None] = mapped_column(Text)
+    model: Mapped[str | None] = mapped_column(String(128))
+    generated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    accepted_by: Mapped[str | None] = mapped_column(String(320))
+    # {"sprint_ids": [...], "milestone_ids", "task_ids", "deliverable_ids", "risk_ids"}
+    created: Mapped[dict | None] = mapped_column(JSON)
+    # Push to Jira (app.services.jira_push): none | running | done | partial | failed,
+    # and one log entry per item: {"kind", "local_id", "name", "result":
+    # created|existing|skipped|failed, "key", "note"}.
+    push_status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="none", server_default="none"
+    )
+    push_log: Mapped[list | None] = mapped_column(JSON)
+    push_error: Mapped[str | None] = mapped_column(Text)
+    pushed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    project: Mapped["Project"] = relationship()
+
+
+class Risk(Base, TimestampMixin):
+    """One entry in the project's risk register. Score = likelihood × impact."""
+
+    __tablename__ = "risks"
+    __table_args__ = (
+        Index("ix_risk_project_id", "project_id"),
+        UniqueConstraint("project_id", "key", name="uq_risk_project_key"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    key: Mapped[str] = mapped_column(String(32), nullable=False)  # RISK-001
+    title: Mapped[str] = mapped_column(String(512), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text)
+    # schedule | technical | scope | resource | security | compliance | vendor | business
+    category: Mapped[str | None] = mapped_column(String(32))
+    likelihood: Mapped[int] = mapped_column(Integer, nullable=False, default=3)  # 1–5
+    impact: Mapped[int] = mapped_column(Integer, nullable=False, default=3)      # 1–5
+    owner_member_id: Mapped[int | None] = mapped_column(
+        ForeignKey("members.id", ondelete="SET NULL")
+    )
+    mitigation: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="open", server_default="open"
+    )  # open | mitigating | closed | accepted
+    source: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="manual", server_default="manual"
+    )  # plan | manual
+    requirement_keys: Mapped[list] = mapped_column(JSON, default=list)
+
+    owner: Mapped["Member | None"] = relationship()

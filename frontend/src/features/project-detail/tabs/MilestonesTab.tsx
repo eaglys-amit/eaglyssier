@@ -1,3 +1,7 @@
+import { CalendarRange } from "lucide-react";
+import { Link } from "react-router-dom";
+
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { TabShell } from "@/features/project-detail/TabShell";
@@ -5,6 +9,7 @@ import { TabShell } from "@/features/project-detail/TabShell";
 import { MilestoneListView } from "./milestones/MilestoneListView";
 import { MilestoneSheet } from "./milestones/MilestoneSheet";
 import { MILESTONE_VIEWS, type MilestoneView } from "./milestones/milestone-nav";
+import { RiskRegister } from "./milestones/RiskRegister";
 import { RoadmapView } from "./milestones/RoadmapView";
 import { useMilestoneParams } from "./milestones/useMilestoneParams";
 import { useMilestones } from "./milestones/useMilestones";
@@ -29,7 +34,16 @@ export function MilestonesTab({ projectId }: { projectId: number }) {
   const { milestones } = useMilestones(projectId);
 
   return (
-    <TabShell tab="milestones">
+    <TabShell
+      tab="milestones"
+      actions={
+        <Button asChild size="sm" variant="outline">
+          <Link to={`/projects/${projectId}/plan`}>
+            <CalendarRange className="size-3.5" /> Project plan
+          </Link>
+        </Button>
+      }
+    >
       <div className="flex flex-col gap-4">
         <div className="shrink-0">
           <Tabs value={view} onValueChange={(v) => setView(v as MilestoneView)}>
@@ -46,6 +60,8 @@ export function MilestonesTab({ projectId }: { projectId: number }) {
 
         {view === "roadmap" ? (
           <RoadmapView projectId={projectId} onOpenMilestone={setMilestoneId} />
+        ) : view === "risks" ? (
+          <RiskRegister projectId={projectId} />
         ) : (
           <MilestoneListView projectId={projectId} onOpenMilestone={setMilestoneId} />
         )}

@@ -76,6 +76,39 @@ storage.
     project turns amber when task links wait more than 3 days for review after a
     spec change. The Executive report gains a "Specification coverage" section
     with per-spec progress and must-have requirements that have no work yet.
+- **Project documents** (Documents tab → *Project docs*): a new project starts
+  from a brief (with its planned start/end, sprint length and velocity) and six
+  lifecycle documents — BRD, PRD, SRS, SDD, RFP, UAT plan — each from a template
+  (`app/services/project_doc_templates.py`). "Draft with AI" writes a document
+  from the brief and the documents it builds on (BRD → PRD → SRS → SDD; RFP from
+  BRD+PRD; UAT from PRD+SRS); "Draft all" does every unwritten one in that
+  order. Documents go draft → in review → approved (VP of Product or Project
+  Manager approve); approval snapshots a revision, and editing afterwards keeps
+  the approved version in force until it is approved again. Requirement keys
+  are distinct per document (BR-, US-/PR-, FR-/NFR-, UAT-). Approving a BRD,
+  PRD or SRS also makes its approved text a tracked spec (*Project document*
+  in Specs, read-only there): each re-approval becomes the spec's next version,
+  with changed requirements and their task links flagged for review.
+- **Project plan** (Documents or Milestones → *Project plan*): once the PRD or
+  SRS is approved, one AI call drafts milestones (each with its deliverables),
+  epics and estimated stories tagged with requirement keys, and a risk
+  register. The sprint schedule is computed, not generated: stories fill
+  sprints from the planned start at the planned velocity (default 8 points per
+  developer/tech lead), in milestone then epic order, and each milestone is due
+  at the end of its last story's sprint — so changing the window or velocity
+  re-plans at once. Edit the draft, then accept (Tech Lead / PM) to create the
+  sprints, milestones, epics and stories (with requirement links), planned
+  deliverables and risks. The risk register lives under Milestones → *Risks*;
+  the executive report lists its top open risks.
+- **Push to Jira** (Project plan, once accepted; Tech Lead / PM): creates a
+  version per milestone, then the epics and their stories (parent epic, fix
+  version, story points, label `project-plan`) in the integration's
+  `project_key`, then — when the integration has a `board_id` — the sprints,
+  with their stories moved in. Each item is logged; fields a site's create
+  screen lacks are left out with a note. Retry-safe: anything already in Jira
+  is skipped. The next Jira sync adopts the pushed issues (no duplicates), so
+  requirement links, milestones and deliverables stay attached. Needs an API
+  token allowed to create issues and versions, and to manage sprints on the board.
 - Email + password login with a role per project (see [Users & roles](#users--roles)).
 
 ## Quick start

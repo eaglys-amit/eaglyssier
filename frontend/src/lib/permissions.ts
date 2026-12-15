@@ -25,17 +25,18 @@ export type Cap =
   | "terminal"
   | "spec"
   | "verify"
+  | "approve"
   | "admin";
 
 const ROLE_CAPS: Record<ProjectRole, ReadonlySet<Cap>> = {
-  vp_product: new Set(["view", "report", "roadmap", "poker_vote", "docs", "spec"]),
+  vp_product: new Set(["view", "report", "roadmap", "poker_vote", "docs", "spec", "approve"]),
   tech_lead: new Set([
     "view", "report", "roadmap", "task", "plan", "poker_vote", "poker_facilitate",
     "people", "people_manage", "ops", "docs", "terminal", "spec", "verify",
   ]),
   project_manager: new Set([
     "view", "report", "roadmap", "task", "plan", "poker_vote", "poker_facilitate",
-    "people", "people_manage", "members", "ops", "docs", "spec", "verify",
+    "people", "people_manage", "members", "ops", "docs", "spec", "verify", "approve",
   ]),
   developer: new Set(["view", "task", "poker_vote", "people"]),
 };

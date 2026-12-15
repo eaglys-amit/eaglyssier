@@ -14,7 +14,7 @@ import logging
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models import Project, StatusCategory, Task
+from app.models import Project, Risk, StatusCategory, Task
 from app.schemas.report import (
     ExecNarrative,
     ExecRisk,
@@ -33,6 +33,7 @@ from app.services.portfolio import build_project_row
 log = logging.getLogger(__name__)
 
 SHIPPED_SHOWN = 15     # finished tasks listed when there's no narrative
+REGISTER_SHOWN = 5     # open risks from the register, highest score first
 SHIPPED_PROMPTED = 80  # finished tasks offered to the model
 MAX_ITEMS = 6          # per narrative list, so the report stays one page-ish
 
@@ -195,6 +196,19 @@ def _narrate(project: Project, ctx: ReportContext, ex: ExecutiveSection) -> None
         ex.narrative_error = str(exc)[:300] or exc.__class__.__name__
 
 
+def _register_risks(db: Session, project_id: int) -> list[dict]:
+    """The top open risks from the project's risk register, by likelihood × impact."""
+    rows = db.query(Risk).filter(Risk.project_id == project_id,
+                                 Risk.status.in_(("open", "mitigating"))).all()
+    rows.sort(key=lambda r: (-r.likelihood * r.impact, r.key))
+    return [
+        {"key": r.key, "title": r.title, "score": r.likelihood * r.impact,
+         "likelihood": r.likelihood, "impact": r.impact, "status": r.status,
+         "owner": r.owner.display_name if r.owner else None, "mitigation": r.mitigation}
+        for r in rows[:REGISTER_SHOWN]
+    ]
+
+
 def build_executive_context(
     db: Session, project_id: int, scope: dict, *, narrate: bool = True
 ) -> ReportContext:
@@ -222,6 +236,7 @@ def build_executive_context(
         ex.spec_coverage = coverage.model_dump()
         ex.spec_rows = [r.model_dump() for r in spec_rows]
         ex.spec_gaps = spec_verify.must_gaps(db, project_id)
+    ex.register_risks = _register_risks(db, project_id)
     ctx.executive = ex
     if narrate:
         # The prompt sees the full list, not just what the fallback shows.

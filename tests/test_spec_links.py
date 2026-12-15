@@ -58,7 +58,7 @@ def test_accepting_a_breakdown_links_tagged_requirements(db, world):
     _, reqs = _spec(db, pid, "PRD", ["FR-001", "FR-002"], file_id=doc.id)
     db.commit()
 
-    out_reqs = specs.requirements_for_files(db, [doc.id])
+    out_reqs = specs.requirements_for_sources(db, file_ids=[doc.id])
     assert [r.key for r in out_reqs] == ["FR-001", "FR-002"]
 
     row = TaskBreakdown(project_id=pid, title="b", reference_file_ids=[doc.id], status="ready",

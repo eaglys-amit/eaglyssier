@@ -21,6 +21,7 @@ import { DocumentsTab } from "@/features/project-detail/tabs/DocumentsTab";
 import { GanttTab } from "@/features/project-detail/tabs/GanttTab";
 import { MilestonesTab } from "@/features/project-detail/tabs/MilestonesTab";
 import { PeopleTab } from "@/features/project-detail/tabs/PeopleTab";
+import { PlanTab } from "@/features/project-detail/tabs/PlanTab";
 import { RepoDocsTab } from "@/features/project-detail/tabs/RepoDocsTab";
 import { ReportsTab } from "@/features/project-detail/tabs/ReportsTab";
 import { ScrumsTab } from "@/features/project-detail/tabs/ScrumsTab";
@@ -116,6 +117,8 @@ export function ProjectDetailLayout() {
         {/* Also off the strip — entered per repository from the Data tab's
             Repositories panel, or reached bare for its repository picker. */}
         {tab === "repo-docs" && <RepoDocsTab projectId={projectId} />}
+        {/* Off the strip too — entered from the Documents and Milestones title bars. */}
+        {tab === "plan" && <PlanTab projectId={projectId} />}
         {tab === "milestones" && <MilestonesTab projectId={projectId} />}
         {tab === "gantt" && <GanttTab projectId={projectId} />}
         {tab === "reports" && <ReportsTab projectId={projectId} />}

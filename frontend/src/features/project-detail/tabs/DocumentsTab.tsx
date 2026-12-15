@@ -1,5 +1,7 @@
 import {
+  CalendarRange,
   ChevronRight,
+  ClipboardPen,
   Download,
   ExternalLink,
   FileText,
@@ -7,9 +9,12 @@ import {
   Library,
   MoreHorizontal,
   RefreshCw,
+  Sparkles,
   Trash2,
+  Upload,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -17,6 +22,7 @@ import { jobBadge } from "@/components/shared/StatusBadge";
 import { TableSkeleton } from "@/components/shared/TableSkeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,6 +38,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatBytes, formatDate } from "@/lib/format";
+import { useAccess } from "@/lib/permissions";
 import type { ReferenceFile } from "@/types/api";
 
 import { TabShell } from "@/features/project-detail/TabShell";
@@ -44,6 +51,8 @@ import { MoveToFolderDialog } from "./documents/MoveToFolderDialog";
 import { useDocumentParams } from "./documents/useDocumentParams";
 import { useReferenceFiles } from "./documents/useReferenceFiles";
 import { useReferenceFolders } from "./documents/useReferenceFolders";
+import { ProjectDocsView } from "./project-docs/ProjectDocsView";
+import { useProjectDocList, useProjectDocMutations } from "./project-docs/useProjectDocs";
 
 /**
  * Reference documents for the project: the specs, notes and designs the work
@@ -61,7 +70,7 @@ import { useReferenceFolders } from "./documents/useReferenceFolders";
  * project (see useReferenceFiles) — the rail needs the whole set to count
  * subtrees, so filtering in memory beats a fetch per folder click.
  */
-export function DocumentsTab({ projectId }: { projectId: number }) {
+function UploadsView({ projectId }: { projectId: number }) {
   const { folderId, setFolderId } = useDocumentParams();
   const { files, isPending, upload, remove, reExtract, move } = useReferenceFiles(projectId);
   const folders = useReferenceFolders(projectId);
@@ -91,7 +100,7 @@ export function DocumentsTab({ projectId }: { projectId: number }) {
   const busy = folders.create.isPending || folders.rename.isPending || folders.move.isPending;
 
   return (
-    <TabShell tab="documents">
+    <>
       <div className="flex h-full min-h-0 flex-col gap-4 lg:flex-row">
         {/* Fixed rail: the table is the part that deserves the spare width. */}
         <div className="min-h-0 shrink-0 lg:h-full lg:w-64">
@@ -233,7 +242,7 @@ export function DocumentsTab({ projectId }: { projectId: number }) {
           setMovingFile(null);
         }}
       />
-    </TabShell>
+    </>
   );
 }
 
@@ -372,5 +381,56 @@ function FileRow({
         </div>
       </TableCell>
     </TableRow>
+  );
+}
+
+/**
+ * The documents a project works from, two ways in: the lifecycle documents
+ * authored here (brief → BRD → PRD → SRS → SDD, RFP, UAT plan), and files
+ * uploaded as-is. `?view=uploads` picks the second; a new project starts on
+ * the first.
+ */
+export function DocumentsTab({ projectId }: { projectId: number }) {
+  const [params, setParams] = useSearchParams();
+  const view = params.get("view") === "uploads" ? "uploads" : "project";
+  const canDraft = useAccess(projectId).can("spec");
+  const { data: docs } = useProjectDocList(projectId);
+  const { draftAll } = useProjectDocMutations(projectId);
+  const unwritten = (docs ?? []).filter((d) => !d.has_content && d.gen_status !== "queued" && d.gen_status !== "running").length;
+
+  const actions = (
+    <div className="flex items-center gap-2">
+      {view === "project" && canDraft && unwritten ? (
+        <Button size="sm" variant="outline" disabled={draftAll.isPending} onClick={() => draftAll.mutate()}
+                title="Draft every unwritten document with AI, in order — each from the brief and the ones before it">
+          <Sparkles className="size-3.5" /> Draft all with AI ({unwritten})
+        </Button>
+      ) : null}
+      {view === "project" ? (
+        <Button asChild size="sm" variant="outline"
+                title="Milestones, epics and stories, schedule, deliverables and risks from the approved documents">
+          <Link to={`/projects/${projectId}/plan`}>
+            <CalendarRange className="size-3.5" /> Project plan
+          </Link>
+        </Button>
+      ) : null}
+      <Tabs value={view} onValueChange={(v) => setParams((p) => {
+        const n = new URLSearchParams(p);
+        if (v === "uploads") n.set("view", "uploads");
+        else n.delete("view");
+        return n;
+      }, { replace: true })}>
+        <TabsList>
+          <TabsTrigger value="project"><ClipboardPen className="size-3.5" /> Project docs</TabsTrigger>
+          <TabsTrigger value="uploads"><Upload className="size-3.5" /> Uploads</TabsTrigger>
+        </TabsList>
+      </Tabs>
+    </div>
+  );
+
+  return (
+    <TabShell tab="documents" actions={actions} flat>
+      {view === "project" ? <ProjectDocsView projectId={projectId} /> : <UploadsView projectId={projectId} />}
+    </TabShell>
   );
 }
